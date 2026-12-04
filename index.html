@@ -1336,18 +1336,53 @@
         ALL_REPORTS = PRELOADED_REPORTS;
         PRELOADED_REPORTS = null;
         renderReportsTable();
+        fillMissingSiteData(ALL_REPORTS).then(merged => {
+          if (merged) { ALL_REPORTS = merged; renderReportsTable(); }
+        });
         return;
       }
       PRELOADED_REPORTS = null;
       setLoading(true);
-      api(ACTIONS.getAllReports).then(r => {
+      api(ACTIONS.getAllReports).then(async r => {
         setLoading(false);
         ALL_REPORTS = (r && r.reports) ? r.reports : [];
+        const merged = await fillMissingSiteData(ALL_REPORTS);
+        if (merged) ALL_REPORTS = merged;
         renderReportsTable();
       }).catch(e => {
         setLoading(false);
         toast("Error cargando reportes: " + e.message, "err");
       });
+    }
+
+    // Los reportes de versiones antiguas del backend no traen "lugar" (ni otros datos
+    // del sitio). Se completan desde la hoja Sitios para que siempre se visualicen.
+    async function fillMissingSiteData(reports) {
+      if (!reports.length) return null;
+      const missing = reports.some(x => !x.lugar || !x.supervisor || !x.cimentacion || !x.estructura);
+      if (!missing) return null;
+      try {
+        const res = await api(ACTIONS.getSites);
+        const sites = (res && res.sites) ? res.sites : [];
+        if (!sites.length) return null;
+        const map = {};
+        sites.forEach(s => { map[String(s.id)] = s; });
+        return reports.map(x => {
+          const s = map[String(x.id)];
+          if (!s) return x;
+          return {
+            ...x,
+            lugar: x.lugar || s.lugar || "",
+            supervisor: x.supervisor || s.supervisor || "",
+            cuadrilla: x.cuadrilla || s.cuadrilla || "",
+            cimentacion: x.cimentacion || s.cimentacion || "",
+            estructura: x.estructura || s.estructura || ""
+          };
+        });
+      } catch (e) {
+        console.warn("No se pudo completar el lugar desde Sitios:", e);
+        return null;
+      }
     }
 
     function renderReportsTable() {
@@ -1397,10 +1432,10 @@
             '<div><span>Cuadrilla</span><b>' + esc(it.cuadrilla || "-") + '</b></div>' +
             '<div><span>Cimentación</span><b>' + esc(it.cimentacion || "-") + '</b></div>' +
             '<div><span>Estructura</span><b>' + esc(it.estructura || "-") + '</b></div>' +
+            '<div style="grid-column:1/-1"><span>Lugar</span><b>' + esc(it.lugar || "-") + '</b></div>' +
           '</div>' +
           '<div class="rep-card-foot">' +
             '<button class="btn primary sm" type="button" onclick="openReportDetail(\'' + esc(it.id).replace(/'/g, "\\'") + '\')">Ver Reporte</button>' +
-            '<div class="rep-card-loc" style="font-size:12px;color:var(--mut);text-align:right;margin-left:auto;max-width:60%;word-break:break-word"><span>Lugar: </span><b style="color:var(--tx)">' + esc(it.lugar || "-") + '</b></div>' +
           '</div>' +
         '</div>';
       }).join("");
