@@ -1301,9 +1301,16 @@
       return { checked, drive };
     }
 
+    // Formato uniforme de fechas en toda la app: dd/mm/aaaa
     function fmtDate(d) {
       if (!d) return "-";
-      const s = String(d);
+      const s = String(d).trim();
+      // ISO / yyyy-mm-dd (se corta el texto para evitar desfases de zona horaria)
+      const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) {
+        return String(m[3]).padStart(2, "0") + "/" + String(m[2]).padStart(2, "0") + "/" + m[1];
+      }
+      // Ya viene formateada (dd/mm/aaaa u otra): se deja tal cual
       return s.length >= 10 ? s.slice(0, 10) : s;
     }
 
@@ -1506,7 +1513,7 @@
           '</div>' +
           '<div class="modal-body">' +
             '<div class="controls" style="margin-bottom:0">' +
-              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último levantamiento</span><div><b>' + esc(rep.checklistUsuario || "-") + '</b> (' + esc(fmtDate(rep.checklistFecha)) + ')</div></div>' +
+              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último levantamiento</span><div><b>' + esc(rep.supervisor || rep.checklistUsuario || "-") + '</b> (' + esc(fmtDate(rep.checklistFecha)) + ')</div></div>' +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Lugar del sitio</span><div><b>' + esc(rep.lugar || "-") + '</b></div></div>' +
             '</div>' +
             sectionsHtml +
@@ -1661,7 +1668,7 @@
           const tr = document.createElement("tr");
           tr.innerHTML =
             '<td><b>' + esc(s.id) + '</b></td>' +
-            '<td>' + esc(String(s.fecha).slice(0, 10)) + '</td>' +
+            '<td>' + esc(fmtDate(s.fecha)) + '</td>' +
             '<td>' + esc(s.lugar || "-") + '</td>' +
             '<td>' + esc(s.supervisor) + '</td>' +
             '<td>' + esc(s.cuadrilla) + '</td>' +
