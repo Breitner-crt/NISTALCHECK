@@ -81,9 +81,11 @@ configurado automáticamente: no hay que escribir la URL ni el Sheet ID.
 2. Abre `http://localhost:8000/index.html`.
 3. Inicia sesión directamente con tu usuario.
 
-> **Prioridad de configuración:** parámetros de la URL → lo guardado en el dispositivo
-> → `config.js`. Si un equipo quedó mal configurado, usa el botón
-> **"Restablecer valores por defecto"** en *Configurar conexión*.
+> **Prioridad de configuración:** parámetros de la URL → anulación guardada en el equipo
+> → `config.js` → valores antiguos. Es decir, **`config.js` manda**: si cambias la URL del
+> despliegue allí, todos los equipos la toman solos al recargar, aunque tuvieran otra guardada.
+> Para que un equipo concreto deje de seguir `config.js`, usa *Configurar conexión* (`?config=1`)
+> y guarda sus valores; para volver a `config.js`, pulsa **"Restablecer valores por defecto"**.
 
 ### 3.3 Configurar un dispositivo manualmente (opcional)
 

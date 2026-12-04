@@ -642,6 +642,7 @@
     const LS_SESSION = "escolar_session";
     const LS_SHEET_ID = "escolar_sheet_id";
     const LS_DRIVE_FOLDER = "escolar_drive_folder";
+    const LS_CFG_OVERRIDE = "escolar_cfg_override";
 
     // Valores por defecto definidos en config.js (si el archivo no existe, objeto vacío)
     const APP_CFG = (window.APP_CONFIG || {});
@@ -702,7 +703,8 @@
     }
 
     // ── Configuración de conexión ──────────────────────────────────────────
-    // Prioridad: 1) parámetros de la URL  2) guardado en este dispositivo  3) config.js
+    // Prioridad: 1) parámetros de la URL  2) anulación guardada en este equipo
+    //            3) config.js (valor oficial del despliegue)  4) restos antiguos
     (function initConnectionConfig() {
       const params = new URLSearchParams(window.location.search);
 
@@ -710,13 +712,24 @@
       const pSheet  = params.get("sheet");
       const pFolder = params.get("folder");
 
-      if (pUrl)    { localStorage.setItem(LS_URL, pUrl.trim()); }
-      if (pSheet)  { localStorage.setItem(LS_SHEET_ID, pSheet.trim()); }
-      if (pFolder) { localStorage.setItem(LS_DRIVE_FOLDER, pFolder.trim()); }
+      // Un enlace con parámetros equivale a configurar este equipo a mano
+      if (pUrl || pSheet || pFolder) {
+        if (pUrl)    { localStorage.setItem(LS_URL, pUrl.trim()); }
+        if (pSheet)  { localStorage.setItem(LS_SHEET_ID, pSheet.trim()); }
+        if (pFolder) { localStorage.setItem(LS_DRIVE_FOLDER, pFolder.trim()); }
+        localStorage.setItem(LS_CFG_OVERRIDE, "1");
+      }
 
-      API_URL_val     = localStorage.getItem(LS_URL) || APP_CFG.apiUrl || "";
-      SHEET_ID_val    = localStorage.getItem(LS_SHEET_ID) || APP_CFG.sheetId || "";
-      DRIVE_FOLDER_val = localStorage.getItem(LS_DRIVE_FOLDER) || APP_CFG.driveFolderId || "";
+      const override = localStorage.getItem(LS_CFG_OVERRIDE) === "1";
+      const localUrl    = override ? localStorage.getItem(LS_URL) : null;
+      const localSheet  = override ? localStorage.getItem(LS_SHEET_ID) : null;
+      const localFolder = override ? localStorage.getItem(LS_DRIVE_FOLDER) : null;
+
+      // config.js manda: si cambia la URL del despliegue, todos los equipos la toman
+      // automáticamente (los valores viejos guardados ya no la sobrescriben).
+      API_URL_val      = localUrl    || APP_CFG.apiUrl       || localStorage.getItem(LS_URL) || "";
+      SHEET_ID_val     = localSheet  || APP_CFG.sheetId      || localStorage.getItem(LS_SHEET_ID) || "";
+      DRIVE_FOLDER_val = localFolder || APP_CFG.driveFolderId || localStorage.getItem(LS_DRIVE_FOLDER) || "";
     })();
 
     function compressImageToBase64(file, maxSize = 1600, quality = 0.8) {
@@ -1890,6 +1903,7 @@
           localStorage.removeItem(LS_URL);
           localStorage.removeItem(LS_SHEET_ID);
           localStorage.removeItem(LS_DRIVE_FOLDER);
+          localStorage.removeItem(LS_CFG_OVERRIDE);
           toast("Restablecido a los valores por defecto", "ok");
           setTimeout(() => window.location.reload(), 600);
         });
@@ -1905,6 +1919,10 @@
           toast("La URL de Apps Script debe comenzar con https://", "err");
           return;
         }
+
+        // Si se guarda algún valor, este equipo deja de seguir config.js
+        if (url || sheet || folder) localStorage.setItem(LS_CFG_OVERRIDE, "1");
+        else localStorage.removeItem(LS_CFG_OVERRIDE);
 
         // Si el campo está vacío, se elimina el valor guardado y se usa el de config.js
         if (url) {
