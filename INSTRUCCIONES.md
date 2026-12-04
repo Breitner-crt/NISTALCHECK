@@ -125,6 +125,7 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   5. Según el tipo de cimentación (SOW 9): pilotes, caissons, zapatas, anclajes
   6. Estructuras arriostradas (SOW 11)
   7. Condiciones no concluyentes (SOW 14)
+  8. Mediciones extras
 
   Cada ítem permite:
   - Marcar **"Fotografía tomada"**
