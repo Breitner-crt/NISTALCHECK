@@ -5,6 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Fotografías - Mapeo Cimentaciones</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <style>
     :root {
       --bg: #131b2b;
@@ -380,19 +382,19 @@
       }
 
       .stats {
-        display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:14px; margin-bottom:18px
+        display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin-bottom:14px
       }
 
       .stat {
-        background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:16px
+        background:var(--side2); border:1px solid var(--line); border-radius:10px; padding:10px 12px
       }
 
       .stat .n {
-        font-size:26px; font-weight:700
+        font-size:20px; font-weight:700; line-height:1.15
       }
 
       .stat .l {
-        color:var(--mut); font-size:12.5px; margin-top:4px
+        color:var(--mut); font-size:11.5px; margin-top:2px
       }
 
       .controls {
@@ -560,6 +562,12 @@
           padding:16px
         }
       }
+
+      @media(max-width:640px) {
+        .stats {
+          grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px
+        }
+      }
   </style>
 </head>
 
@@ -660,6 +668,8 @@
     let CURRENT_SITE = null;
     let EDITING_ID = null;
     let VIEW = "home";
+    let PRELOADED_REPORTS = null;
+    let PRELOADED_SITES = null;
 
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
@@ -681,6 +691,15 @@
       setTimeout(() => d.remove(), 3400);
     }
     function setLoading(on) { $("#loading").hidden = !on; }
+    function isValidPhotoUrl(u) {
+      return typeof u === "string" && /^https?:\/\/\S+/i.test(u.trim());
+    }
+    function warmUpServer() {
+      if (!API_URL_val) return;
+      try {
+        fetch(API_URL_val, { method: "GET", mode: "no-cors", cache: "no-store" }).catch(() => {});
+      } catch (ignore) {}
+    }
 
     // ── Configuración de conexión ──────────────────────────────────────────
     // Prioridad: 1) parámetros de la URL  2) guardado en este dispositivo  3) config.js
@@ -870,7 +889,12 @@
         '</div>' +
         '</div>';
 
-      api(ACTIONS.getSites).then(r => {
+      const sitesPromise = PRELOADED_SITES !== null
+        ? Promise.resolve({ sites: PRELOADED_SITES })
+        : api(ACTIONS.getSites);
+      PRELOADED_SITES = null;
+
+      sitesPromise.then(r => {
         const sel = $("#siteSelectCheck");
         if (!sel) return;
         sel.innerHTML = '<option value="">Seleccionar sitio...</option>';
@@ -1272,10 +1296,10 @@
 
     function renderReview(c) {
       c.innerHTML =
-        '<div class="page-head">' +
+        '<div class="page-head" style="margin-bottom:12px">' +
           '<div><h1>Reporte de Sitios</h1><p>Vista general de todos los sitios, fotografías en Drive y dictamen</p></div>' +
           '<div class="head-actions">' +
-            '<input class="search" id="repSearch" placeholder="Buscar sitio, supervisor o estructura...">' +
+            '<input class="search" id="repSearch" placeholder="Buscar sitio, lugar, supervisor o estructura...">' +
             '<select class="in" id="repFilter" style="width:auto;min-width:150px">' +
               '<option value="">Todos los estados</option>' +
               '<option value="pendiente">Pendientes</option>' +
@@ -1290,11 +1314,18 @@
 
       $("#repSearch").addEventListener("input", renderReportsTable);
       $("#repFilter").addEventListener("change", renderReportsTable);
-      $("#btnRefreshRep").addEventListener("click", loadAllReports);
-      loadAllReports();
+      $("#btnRefreshRep").addEventListener("click", () => loadAllReports(true));
+      loadAllReports(false);
     }
 
-    function loadAllReports() {
+    function loadAllReports(forceRefresh = false) {
+      if (!forceRefresh && PRELOADED_REPORTS !== null) {
+        ALL_REPORTS = PRELOADED_REPORTS;
+        PRELOADED_REPORTS = null;
+        renderReportsTable();
+        return;
+      }
+      PRELOADED_REPORTS = null;
       setLoading(true);
       api(ACTIONS.getAllReports).then(r => {
         setLoading(false);
@@ -1327,7 +1358,7 @@
         const estado = (it.estado || "pendiente").toLowerCase();
         if (st && estado !== st) return false;
         if (q) {
-          const hay = (it.id + " " + it.supervisor + " " + it.cuadrilla + " " + it.estructura + " " + it.cimentacion).toLowerCase();
+          const hay = (it.id + " " + (it.lugar || "") + " " + it.supervisor + " " + it.cuadrilla + " " + it.estructura + " " + it.cimentacion).toLowerCase();
           if (hay.indexOf(q) === -1) return false;
         }
         return true;
@@ -1341,7 +1372,6 @@
       }
 
       grid.innerHTML = filtered.map(it => {
-        const counts = countPhotosInData(it.checklistData);
         const status = (it.estado || "pendiente").toLowerCase();
         const statusClass = status === "aprobado" ? "ok" : status === "rechazado" ? "err" : "warn";
         return '<div class="rep-card">' +
@@ -1356,8 +1386,8 @@
             '<div><span>Estructura</span><b>' + esc(it.estructura || "-") + '</b></div>' +
           '</div>' +
           '<div class="rep-card-foot">' +
-            '<div style="font-size:12.5px">' + (it.checklistData ? ('<b>' + counts.checked + '</b> marcadas · <b>' + counts.drive + '</b> en Drive') : '<span style="color:var(--mut)">Sin levantamiento</span>') + '</div>' +
             '<button class="btn primary sm" type="button" onclick="openReportDetail(\'' + esc(it.id).replace(/'/g, "\\'") + '\')">Ver Reporte</button>' +
+            '<div class="rep-card-loc" style="font-size:12px;color:var(--mut);text-align:right;margin-left:auto;max-width:60%;word-break:break-word"><span>Lugar: </span><b style="color:var(--tx)">' + esc(it.lugar || "-") + '</b></div>' +
           '</div>' +
         '</div>';
       }).join("");
@@ -1383,19 +1413,19 @@
             list.forEach(sub => {
               const checked = data[sub.key] === true || (data[sec.id] && data[sec.id][sub.key] === true);
               const obs = (data[sec.id] && data[sec.id][sub.key + "_obs"]) || data[sub.key + "_obs"] || "";
-              // Recopilar todas las URLs: formato antiguo + nuevo (_url1, _url2, _url3)
+              // Recopilar todas las URLs válidas: formato antiguo + nuevo (_url1, _url2, _url3)
               const photoUrls = [];
               ["_url", "_url1", "_url2", "_url3"].forEach(suf => {
                 const u = (data[sec.id] && data[sec.id][sub.key + suf]) || data[sub.key + suf] || "";
-                if (u) photoUrls.push(u);
+                if (isValidPhotoUrl(u)) photoUrls.push(u.trim());
               });
               // Deduplicar (por si _url y _url1 tienen el mismo valor)
               const uniqueUrls = [...new Set(photoUrls)];
               if (!checked && !obs && !uniqueUrls.length) return;
               secCount++;
               const linksHtml = uniqueUrls.length
-                ? uniqueUrls.map((u, i) => '<a class="btn ghost sm" href="' + esc(u) + '" target="_blank" rel="noopener" style="font-size:12px">📂 Foto ' + (i + 1) + '</a>').join(" ")
-                : '<span style="color:var(--mut);font-size:12px">Sin archivo</span>';
+                ? uniqueUrls.map(u => '<a class="btn ghost sm" href="' + esc(u) + '" target="_blank" rel="noopener" style="font-size:12px;border-color:var(--pri);color:var(--tx);background:var(--pri-soft)">Ver foto</a>').join(" ")
+                : '<button class="btn ghost sm" type="button" disabled title="No existe fotografía registrada" style="font-size:12px;opacity:.4;cursor:not-allowed">Ver foto</button>';
               rowsHtml += '<div class="rep-row">' +
                 '<div style="flex:1;min-width:200px">' +
                   '<div>' + (checked ? '<span style="color:var(--ok);font-weight:700">✓</span> ' : '• ') + esc(sub.label) + '</div>' +
@@ -1429,7 +1459,7 @@
           '<div class="modal-body">' +
             '<div class="controls" style="margin-bottom:0">' +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último levantamiento</span><div><b>' + esc(rep.checklistUsuario || "-") + '</b> (' + esc(fmtDate(rep.checklistFecha)) + ')</div></div>' +
-              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Fotografías</span><div><b>' + counts.checked + '</b> marcadas · <b>' + counts.drive + '</b> en Drive</div></div>' +
+              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Lugar del sitio</span><div><b>' + esc(rep.lugar || "-") + '</b></div></div>' +
             '</div>' +
             sectionsHtml +
             '<details class="chk-acc" style="margin-bottom:0" open>' +
@@ -1737,35 +1767,59 @@
       if ($("#cfgSheetId")) $("#cfgSheetId").value = SHEET_ID_val;
       if ($("#cfgDriveFolderId")) $("#cfgDriveFolderId").value = DRIVE_FOLDER_val;
 
-      // Try login with default if no session
+      // Pre-calentar Apps Script mientras el usuario escribe su usuario (evita arranque en frío)
       if (!localStorage.getItem(LS_SESSION)) {
         showLogin();
+        warmUpServer();
         $("#loginForm").addEventListener("submit", async e => {
           e.preventDefault();
+          const username = $("#loginUser").value.trim();
+          if (!username) {
+            toast("Ingresa tu usuario", "warn");
+            return;
+          }
+          const submitBtn = $("#loginForm button[type='submit']");
+          const prevLabel = submitBtn ? submitBtn.textContent : "";
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Ingresando...";
+          }
           setLoading(true);
           try {
-            const r = await api(ACTIONS.login, { user: $("#loginUser").value });
-            setLoading(false);
+            const r = await api(ACTIONS.login, { user: username, includeInitialData: true });
             if (r && r.success) {
               USER = r.user;
+              PRELOADED_REPORTS = Array.isArray(r.initialReports) ? r.initialReports : null;
+              PRELOADED_SITES = Array.isArray(r.initialSites) ? r.initialSites : null;
               localStorage.setItem(LS_SESSION, "1");
               localStorage.setItem("user_data", JSON.stringify(USER));
               showApp();
               if (USER) buildNav();
             } else {
-              toast(r.error || "Usuario incorrecto", "err");
+              toast((r && r.error) || "Usuario incorrecto", "err");
             }
           } catch (err) {
-            setLoading(false);
             toast(err.message, "err");
+          } finally {
+            setLoading(false);
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = prevLabel || "Ingresar";
+            }
           }
         });
       } else {
         // Restaurar sesión
         const savedUserData = localStorage.getItem("user_data");
         if (savedUserData) {
-          USER = JSON.parse(savedUserData);
-          console.log("Usuario restaurado:", USER);
+          try {
+            USER = JSON.parse(savedUserData);
+          } catch (ignore) {
+            localStorage.removeItem(LS_SESSION);
+            localStorage.removeItem("user_data");
+            window.location.reload();
+            return;
+          }
         }
         showApp();
         if (USER) buildNav();

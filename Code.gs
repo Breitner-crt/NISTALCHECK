@@ -14,6 +14,12 @@ function createCorsResponse(output) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function getSpreadsheet(sheetId) {
+  var ss = SpreadsheetApp.openByKey(sheetId);
+  if (!ss) throw new Error("No se pudo abrir la hoja con el ID proporcionado.");
+  return ss;
+}
+
 function doPost(e) {
   try {
     var params = JSON.parse(e.postData.contents);
@@ -21,26 +27,23 @@ function doPost(e) {
     var user = params.user || "";
     var payload = params.payload || {};
     var sheetId = payload.sheetId || DEFAULT_SHEET_ID;
-    
-    var ss = SpreadsheetApp.openByKey(sheetId);
-    if (!ss) return createCorsResponse({error: "No se pudo abrir la hoja con el ID proporcionado."});
-    
+
     switch(action) {
-      case "login": return loginUser(user, ss);
-      case "get_sites": return getSites(ss);
-      case "save_site": return saveSite(ss, payload);
-      case "update_site": return updateSite(ss, payload);
-      case "delete_site": return deleteSite(ss, payload);
-      case "get_checklist": return getChecklist(ss, payload.siteId);
-      case "save_checklist": return saveChecklist(ss, payload);
-      case "get_review": return getReview(ss, payload.siteId);
-      case "get_all_reports": return getAllReports(ss);
-      case "save_review": return saveReview(ss, payload);
+      case "login": return loginUser(user, sheetId, payload);
+      case "get_sites": return getSites(getSpreadsheet(sheetId));
+      case "save_site": return saveSite(getSpreadsheet(sheetId), payload);
+      case "update_site": return updateSite(getSpreadsheet(sheetId), payload);
+      case "delete_site": return deleteSite(getSpreadsheet(sheetId), payload);
+      case "get_checklist": return getChecklist(getSpreadsheet(sheetId), payload.siteId);
+      case "save_checklist": return saveChecklist(getSpreadsheet(sheetId), payload);
+      case "get_review": return getReview(getSpreadsheet(sheetId), payload.siteId);
+      case "get_all_reports": return getAllReports(getSpreadsheet(sheetId));
+      case "save_review": return saveReview(getSpreadsheet(sheetId), payload);
       case "upload_photo": return uploadPhoto(payload);
       default: return createCorsResponse({error: "Acción desconocida: " + action});
     }
-  } catch (e) {
-    return createCorsResponse({error: "Error en el servidor: " + e.message});
+  } catch (err) {
+    return createCorsResponse({error: "Error en el servidor: " + err.message});
   }
 }
 
@@ -50,23 +53,84 @@ function doGet(e) {
 
 // ============ FUNCIONES DE APOYO ============
 
-function loginUser(user, ss) {
+function loadUsersList(sheetId) {
+  var ss = getSpreadsheet(sheetId);
   var sheet = ss.getSheetByName("Usuarios");
-  if (!sheet) return createCorsResponse({error: "No existe la hoja 'Usuarios'"});
-  var data = sheet.getDataRange().getValues();
-  for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]).toLowerCase() === String(user).toLowerCase()) {
-      return createCorsResponse({success: true, user: {
-        id: data[i][1], nombre: data[i][2], rol: data[i][3], usuario: data[i][0]
-      }});
+  if (!sheet) throw new Error("No existe la hoja 'Usuarios'");
+  var lastRow = sheet.getLastRow();
+  var users = [];
+  if (lastRow >= 2) {
+    var numCols = Math.min(4, sheet.getLastColumn() || 4);
+    var data = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+    for (var i = 0; i < data.length; i++) {
+      var uname = String(data[i][0] || "").trim();
+      if (!uname) continue;
+      users.push({
+        id: data[i][1],
+        nombre: data[i][2],
+        rol: data[i][3],
+        usuario: uname
+      });
     }
   }
-  return createCorsResponse({success: false, error: "Usuario no encontrado"});
+  try {
+    CacheService.getScriptCache().put("users_" + sheetId, JSON.stringify(users), 600);
+  } catch (ignore) {}
+  return { users: users, ss: ss };
 }
 
-function getSites(ss) {
+function findUserInList(users, target) {
+  var needle = String(target || "").trim().toLowerCase();
+  if (!needle) return null;
+  for (var i = 0; i < users.length; i++) {
+    if (String(users[i].usuario || "").trim().toLowerCase() === needle) {
+      return users[i];
+    }
+  }
+  return null;
+}
+
+function loginUser(user, sheetId, payload) {
+  var found = null;
+  var ss = null;
+  var cacheKey = "users_" + sheetId;
+
+  try {
+    var cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) {
+      found = findUserInList(JSON.parse(cached), user);
+    }
+  } catch (ignore) {}
+
+  // Si no está en caché (cache miss o usuario recién agregado), leer hoja Usuarios
+  if (!found) {
+    var loaded = loadUsersList(sheetId);
+    ss = loaded.ss;
+    found = findUserInList(loaded.users, user);
+  }
+
+  if (!found) {
+    return createCorsResponse({success: false, error: "Usuario no encontrado"});
+  }
+
+  var res = { success: true, user: found };
+  if (payload && payload.includeInitialData) {
+    try {
+      if (!ss) ss = getSpreadsheet(sheetId);
+      var role = String(found.rol || "").toLowerCase();
+      if (role === "admin" || role === "boss") {
+        res.initialReports = buildAllReports(ss);
+      } else if (role === "user") {
+        res.initialSites = buildSites(ss);
+      }
+    } catch (ignore) {}
+  }
+  return createCorsResponse(res);
+}
+
+function buildSites(ss) {
   var sheet = ss.getSheetByName("Sitios");
-  if (!sheet) return createCorsResponse({error: "No existe la hoja 'Sitios'"});
+  if (!sheet) throw new Error("No existe la hoja 'Sitios'");
   var data = sheet.getDataRange().getValues();
   var sites = [];
   for (var i = 1; i < data.length; i++) {
@@ -78,7 +142,11 @@ function getSites(ss) {
       lugar: data[i][6] || ""
     });
   }
-  return createCorsResponse({success: true, sites: sites});
+  return sites;
+}
+
+function getSites(ss) {
+  return createCorsResponse({success: true, sites: buildSites(ss)});
 }
 
 function saveSite(ss, payload) {
@@ -175,9 +243,9 @@ function getReview(ss, siteId) {
   return createCorsResponse({success: true, items: results});
 }
 
-function getAllReports(ss) {
+function buildAllReports(ss) {
   var sitesSheet = ss.getSheetByName("Sitios");
-  if (!sitesSheet) return createCorsResponse({error: "No existe la hoja 'Sitios'"});
+  if (!sitesSheet) throw new Error("No existe la hoja 'Sitios'");
   var sitesData = sitesSheet.getDataRange().getValues();
 
   var chkMap = {};
@@ -223,6 +291,7 @@ function getAllReports(ss) {
       cuadrilla: sitesData[k][3],
       cimentacion: sitesData[k][4],
       estructura: sitesData[k][5],
+      lugar: sitesData[k][6] || "",
       checklistFecha: chk ? chk.fecha : null,
       checklistUsuario: chk ? chk.usuario : "",
       checklistData: chk ? chk.data : null,
@@ -232,7 +301,11 @@ function getAllReports(ss) {
       reviewUsuario: rev ? rev.usuario : ""
     });
   }
-  return createCorsResponse({success: true, reports: reports});
+  return reports;
+}
+
+function getAllReports(ss) {
+  return createCorsResponse({success: true, reports: buildAllReports(ss)});
 }
 
 function saveReview(ss, payload) {
