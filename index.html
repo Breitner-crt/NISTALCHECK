@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Fotografías - Mapeo Cimentaciones</title>
+  <style>
+    :root {
+      --bg: #131b2b;
+      --side: #182235;
+      --side2: #1f2b40;
+      --surface: #27354d;
+      --tx: #e2e8f0;
+      --mut: #94a3b8;
+      --line: #3b4c68;
+      --pri: #e06c75;
+      --pri2: #c95b64;
+      --pri-soft: rgba(224, 108, 117, .16);
+      --ok: #4ade80;
+      --err: #f87171;
+      --warn: #fbbf24;
+    }
+
+    * {
+      -webkit-box-sizing: border-box;
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--tx);
+      font-size: 14px
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0
+    }
+
+    button {
+      font-family: inherit
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none
+    }
+
+    /* Auth */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(135deg, #131b2b, #1f2b40)
+    }
+
+    .auth-card {
+      background: var(--side);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 420px;
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .5)
+    }
+
+    .auth-card h1 {
+      font-size: 22px;
+      text-align: center;
+      color: var(--tx)
+    }
+
+    .auth-card .sub {
+      color: var(--mut);
+      text-align: center;
+      margin: 6px 0 22px;
+      font-size: 13px
+    }
+
+    .fld {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px
+    }
+
+    .fld span {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6e7681
+    }
+
+    .in {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--tx);
+      width: 100%;
+      font-family: inherit
+    }
+
+    .in:focus {
+      outline: none;
+      border-color: var(--pri);
+      box-shadow: 0 0 0 3px var(--pri-soft)
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--tx);
+      transition: .15s
+    }
+
+    .btn:hover {
+      background: var(--line)
+    }
+
+    .btn.primary {
+      background: var(--pri);
+      color: #ffffff
+    }
+
+    .btn.primary:hover {
+      background: var(--pri2)
+    }
+
+    .btn.danger {
+      background: #fee2e2;
+      color: var(--err)
+    }
+
+    .btn.danger:hover {
+      background: #fecaca
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--mut)
+    }
+
+    .btn.ghost:hover {
+      background: var(--side2)
+    }
+
+    .btn.sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px
+    }
+
+    .btn.block {
+      width: 100%
+    }
+
+    .link {
+      color: var(--pri);
+      font-size: 12px;
+      text-align: center;
+      margin-top: 14px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      width: 100%
+    }
+
+    .auth-err {
+      background: rgba(220, 38, 38, .1);
+      color: var(--err);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      margin-bottom: 14px
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--mut);
+      line-height: 1.6;
+      background: var(--side2);
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px
+    }
+
+    .hint b {
+      color: var(--tx);
+    }
+
+      /* Shell */
+      .shell {
+        display:flex; min-height:100vh
+      }
+
+      .sidebar {
+        width:240px; background:var(--side); color:#c9d1d9; position:fixed; top:0; bottom:0; left:0; display:flex; flex-direction:column; z-index:40; transition:.2s
+      }
+
+      .brand {
+        padding:20px 18px; font-weight:700; color:#fff; font-size:16px; border-bottom:1px solid var(--side2)
+      }
+
+      .brand small {
+        display:block; font-weight:400; font-size:11px; color:var(--mut); margin-top:2px
+      }
+
+      .nav {
+        flex:1; overflow-y:auto; padding:10px 8px
+      }
+
+      .nav button {
+        display:block; width:100%; text-align:left; background:none; border:none; color:#9ba3b4; padding:10px 12px; border-radius:8px; font-size:13.5px; cursor:pointer; margin-bottom:2px; transition:.15s
+      }
+
+      .nav button:hover {
+        background:var(--side2); color:#fff
+      }
+
+      .nav button.active {
+        background:var(--pri); color:#ffffff; font-weight:600
+      }
+
+      .nav .sec {
+        font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:#6e7681; padding:14px 12px 6px
+      }
+
+      .side-foot {
+        padding:12px; border-top:1px solid var(--side2)
+      }
+
+      .main {
+        flex:1; margin-left:240px; display:flex; flex-direction:column; min-width:0
+      }
+
+      .topbar {
+        background:var(--side2); border-bottom:1px solid var(--line); padding:12px 22px; display:flex; align-items:center; gap:14px; position:sticky; top:0; z-index:30
+      }
+
+      .topbar h2 {
+        font-size:16px; flex:1
+      }
+
+      .userchip {
+        font-size:12.5px; color:var(--mut)
+      }
+
+      .userchip b {
+        color:var(--tx); display:block; font-size:13px
+      }
+
+      .content {
+        padding:22px; flex:1
+      }
+
+      .burger {
+        display:none; background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; font-size:16px; color:var(--tx)
+      }
+
+      /* Content */
+      .page-head {
+        display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-bottom:16px
+      }
+
+      .page-head h1 {
+        font-size:20px
+      }
+
+      .page-head p {
+        margin:4px 0 0; color:var(--mut); font-size:13px
+      }
+
+      .head-actions {
+        display:flex; gap:8px; align-items:center; flex-wrap:wrap
+      }
+
+      .search {
+        border:1px solid var(--line); border-radius:8px; padding:9px 11px; font-size:13px; min-width:200px; background:var(--side2); color:var(--tx); font-family:inherit
+      }
+
+      .search:focus {
+        outline:none; border-color:var(--pri)
+      }
+
+      .card {
+        background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:0 4px 16px rgba(0, 0, 0, .2)
+      }
+
+      .checklist-card {
+        background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:0 4px 16px rgba(0, 0, 0, .2)
+      }
+
+      .checklist-section {
+        margin-top:20px; padding-top:16px; border-top:1px solid var(--line)
+      }
+
+      .checklist-section:first-child {
+        margin-top:0; padding-top:0; border-top:none
+      }
+
+      .section-title {
+        font-size:16px; font-weight:700; color:var(--pri); margin-bottom:12px
+      }
+
+      .sub-section {
+        background:rgba(13, 17, 23, .55); border:1px solid var(--line); padding:14px; margin-bottom:12px; border-radius:10px
+      }
+
+      .sub-section-title {
+        font-weight:700; margin-bottom:8px; color:var(--pri)
+      }
+
+      .badge {
+        display:inline-block; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:600; background:var(--line); color:var(--tx); text-transform:capitalize
+      }
+
+      .badge.ok {
+        background:rgba(22, 163, 74, .2); color:#4ade80
+      }
+
+      .badge.err {
+        background:rgba(220, 38, 38, .2); color:#f87171
+      }
+
+      .badge.warn {
+        background:rgba(251, 191, 36, .18); color:#fbbf24
+      }
+
+      .modal-backdrop {
+        position:fixed; inset:0; background:rgba(9, 14, 26, .8); z-index:250; display:flex; align-items:center; justify-content:center; padding:16px
+      }
+      .modal-box {
+        background:var(--side2); border:1px solid var(--line); border-radius:14px; width:100%; max-width:860px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.55); overflow:hidden
+      }
+      .modal-head {
+        padding:16px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--side); flex-shrink:0
+      }
+      .modal-body {
+        padding:20px; overflow-y:auto; flex:1; min-height:0; display:block
+      }
+      .modal-body > * + * { margin-top:16px }
+      .rep-sec { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--side) }
+      .rep-sec-title { padding:10px 14px; font-weight:700; font-size:13.5px; background:var(--surface); border-bottom:1px solid var(--line); color:var(--tx) }
+      .rep-row { padding:10px 14px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:13px }
+      .rep-row:last-child { border-bottom:none }
+
+      .rep-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:14px }
+      .rep-card { background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:12px; box-shadow:0 4px 14px rgba(0,0,0,.18) }
+      .rep-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px }
+      .rep-card-id { font-size:16px; font-weight:700; color:var(--tx); word-break:break-word }
+      .rep-card-date { font-size:12px; color:var(--mut); margin-top:2px }
+      .rep-card-meta { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12.5px; background:var(--side); border:1px solid var(--line); border-radius:8px; padding:10px 12px }
+      .rep-card-meta span { display:block; font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.03em }
+      .rep-card-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:auto; padding-top:4px }
+
+      .empty {
+        text-align:center; padding:24px; color:var(--mut)
+      }
+
+      .stats {
+        display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:14px; margin-bottom:18px
+      }
+
+      .stat {
+        background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:16px
+      }
+
+      .stat .n {
+        font-size:26px; font-weight:700
+      }
+
+      .stat .l {
+        color:var(--mut); font-size:12.5px; margin-top:4px
+      }
+
+      .controls {
+        display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; background:var(--side); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px
+      }
+
+      .ctl {
+        display:flex; flex-direction:column; gap:5px; min-width:190px
+      }
+
+      .ctl span {
+        font-size:11.5px; font-weight:600; color:var(--mut); text-transform:uppercase; letter-spacing:.04em
+      }
+
+      /* Checklist ergonómico */
+      .chk-bar {
+        position:sticky; top:57px; z-index:20; background:var(--side); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 8px 20px rgba(0,0,0,.35)
+      }
+      .chk-prog-wrap { flex:1; min-width:200px }
+      .chk-prog-meta { display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px; color:var(--mut) }
+      .chk-prog-meta b { color:var(--tx) }
+      .chk-prog-track { height:8px; background:var(--surface); border-radius:999px; overflow:hidden }
+      .chk-prog-fill { height:100%; background:var(--pri); border-radius:999px; transition:width .25s ease }
+
+      .chk-acc { background:var(--side); border:1px solid var(--line); border-radius:10px; margin-bottom:12px; overflow:hidden }
+      .chk-acc > summary {
+        list-style:none; cursor:pointer; padding:14px 16px; display:flex; align-items:center; gap:12px; font-weight:700; font-size:14.5px; color:var(--tx); background:var(--surface); user-select:none; transition:.15s
+      }
+      .chk-acc > summary > span:first-child { flex:1; min-width:0 }
+      /* Flecha indicadora de acordeón */
+      .chk-acc > summary::after {
+        content:""; width:8px; height:8px; flex-shrink:0; margin:-4px 2px 0 0;
+        border-right:2px solid var(--mut); border-bottom:2px solid var(--mut);
+        transform:rotate(45deg); transition:transform .2s ease
+      }
+      .chk-acc[open] > summary::after { transform:rotate(-135deg); margin-top:4px }
+      .chk-acc > summary:hover::after { border-color:var(--tx) }
+      .chk-acc summary::-webkit-details-marker { display:none }
+      .chk-acc summary::marker { content:"" }
+      .chk-acc > summary:hover { background:#243146 }
+      .chk-acc[open] > summary { border-bottom:1px solid var(--line); color:#ffffff }
+      .chk-sec-count { font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; background:var(--side); color:var(--mut); border:1px solid var(--line); white-space:nowrap }
+      .chk-sec-count.complete { background:rgba(22,163,74,.18); color:#4ade80; border-color:rgba(22,163,74,.4) }
+      .chk-acc-body { padding:12px 16px; display:flex; flex-direction:column; gap:10px }
+
+      .chk-sub { background:var(--side2); border:1px solid var(--line); border-radius:8px; overflow:hidden }
+      .chk-sub summary { background:rgba(30,41,59,.7); font-size:13.5px; padding:11px 14px; color:var(--tx) }
+
+      .chk-item {
+        background:var(--side2); border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:10px; transition:border-color .15s, background .15s
+      }
+      .chk-item.done { border-color:rgba(22,163,74,.5); background:rgba(22,163,74,.06) }
+      .chk-item-title { font-size:13.5px; font-weight:600; line-height:1.45; color:var(--tx) }
+      .chk-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+
+      .chk-toggle {
+        display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--tx); font-size:13px; font-weight:600; cursor:pointer; user-select:none; transition:.15s
+      }
+      .chk-toggle:hover { border-color:var(--mut) }
+      .chk-toggle input { width:16px; height:16px; accent-color:var(--pri); cursor:pointer; margin:0 }
+      .chk-item.done .chk-toggle { background:rgba(22,163,74,.18); border-color:rgba(22,163,74,.5); color:#4ade80 }
+
+      .chk-photo-btn {
+        display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:8px; border:1px dashed var(--line); background:transparent; color:var(--mut); font-size:13px; font-weight:600; cursor:pointer; transition:.15s
+      }
+      .chk-photo-btn:hover { border-color:var(--pri); color:var(--tx); background:var(--pri-soft) }
+      .chk-photo-btn.has-file { border-style:solid; border-color:var(--pri); color:var(--tx); background:var(--pri-soft) }
+      .chk-thumb { width:38px; height:38px; object-fit:cover; border-radius:6px; border:1px solid var(--line); display:none }
+
+      /* Slots de fotografías (hasta 3) */
+      .chk-photo-slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
+      .chk-photo-slot { display:flex; align-items:center; gap:6px; background:var(--side); border:1px solid var(--line); border-radius:8px; padding:6px 10px }
+
+      .table-wrap {
+        overflow:auto; max-height:65vh; border-radius:12px
+      }
+
+      table {
+        width:100%; border-collapse:collapse; font-size:13.5px
+      }
+
+      th {
+        background:var(--side2); text-align:left; padding:11px 14px; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:#6e7689; border-bottom:1px solid var(--line); position:sticky; top:0; white-space:nowrap
+      }
+
+      td {
+        padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:middle
+      }
+
+      tbody tr:hover {
+        background:var(--pri-soft)
+      }
+
+      td.actions {
+        text-align:right; white-space:nowrap
+      }
+
+      /* Toasts */
+      .toasts {
+        position:fixed; top:16px; right:16px; z-index:200; display:flex; flex-direction:column; gap:8px
+      }
+
+      .toast {
+        background:var(--side); color:var(--tx); padding:11px 16px; border-radius:10px; font-size:13px; box-shadow:0 8px 24px rgba(0, 0, 0, .3); max-width:340px; animation:tin .2s ease
+      }
+
+      .toast.ok {
+        background:rgba(22, 163, 74, .15); color:#16a34a
+      }
+
+      .toast.err {
+        background:rgba(220, 38, 38, .15); color:var(--err)
+      }
+
+      .toast.warn {
+        background:rgba(212, 160, 23, .15); color:var(--warn)
+      }
+
+      @keyframes tin {
+        from {
+          opacity:0; transform:translateY(-8px)
+        }
+
+        to {
+          opacity:1; transform:none
+        }
+      }
+
+      .loading {
+        position:fixed; inset:0; background:rgba(11, 15, 23, .78); display:flex; align-items:center; justify-content:center; z-index:300
+      }
+
+      .spinner {
+        width:38px; height:38px; border:4px solid var(--line); border-top-color:var(--pri); border-radius:50%; animation:sp .8s linear infinite
+      }
+
+      @keyframes sp {
+        to {
+          transform:rotate(360deg)
+        }
+      }
+
+      @media(max-width:820px) {
+        .sidebar {
+          transform:translateX(-100%)
+        }
+
+        .sidebar.open {
+          transform:translateX(0); box-shadow:0 0 40px rgba(0, 0, 0, .6)
+        }
+
+        .main {
+          margin-left:0
+        }
+
+        .burger {
+          display:inline-flex; align-items:center; justify-content:center
+        }
+
+        .topbar {
+          padding:10px 14px
+        }
+
+        .content {
+          padding:16px
+        }
+      }
+  </style>
+</head>
+
+<body>
+
+  <!-- Login -->
+  <div id="loginView" class="auth-wrap">
+    <div class="auth-card">
+      <h1>Sistema de Fotografías</h1>
+      <div class="sub">Inicia sesión para continuar</div>
+      <div id="loginErr" class="auth-err" hidden></div>
+      <form id="loginForm">
+        <label class="fld"><span>Usuario</span><input class="in" id="loginUser" autocomplete="username"
+            required></label>
+        <button class="btn primary block" type="submit">Ingresar</button>
+      </form>
+      <button class="link" id="toggleCfg" style="margin-top:16px;display:block;width:100%;text-align:center">Configurar
+        conexión</button>
+      <div id="cfgBox" hidden>
+        <label class="fld"><span>URL de Apps Script (Deployment URL)</span><input class="in" id="cfgUrl"
+            placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <label class="fld" style="margin-top:8px"><span>ID de Google Sheet (Sheet ID)</span><input class="in"
+            id="cfgSheetId" placeholder="15TTkPWuApP7tGiv1qrLdjb91lFhpAHQdPZ3rai7iQ-Q"></label>
+        <label class="fld" style="margin-top:8px"><span>ID de Carpeta Google Drive (Opcional)</span><input class="in"
+            id="cfgDriveFolderId" placeholder="Vacío = crea carpeta 'Fotos_Cimentaciones'"></label>
+        <div class="hint" style="margin-top:6px">
+          <b>✅ Ya viene configurado:</b> los valores por defecto se cargan automáticamente desde
+          <code>config.js</code>, así que <b>no necesitas escribir nada</b> en un dispositivo nuevo.<br><br>
+          <b>Solo si necesitas cambiarlos:</b><br>
+          1. <b>URL de Apps Script:</b> la URL completa del Web App (termina en <code>/exec</code>).<br>
+          2. <b>Sheet ID:</b> la parte entre <code>/d/</code> y <code>/edit</code> de tu hoja.<br>
+          3. <b>Carpeta Drive:</b> opcional; vacío = <code>Fotos_Cimentaciones/&lt;Sitio&gt;</code>.<br><br>
+          Lo que guardes aquí solo afecta a <b>este dispositivo</b>.
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn primary sm" id="btnSaveUrl" type="button">Guardar Configuración</button>
+          <button class="btn ghost sm" id="btnTest" type="button">Probar</button>
+          <button class="btn ghost sm" id="btnResetCfg" type="button">Restablecer valores por defecto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app" class="shell" style="display:none">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">Sistema Fotografías<small id="sideRole"></small></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="side-foot"><button class="btn ghost sm" id="btnLogout"
+          style="width:100%;color:#c9d1d9;border-color:#30363d">Cerrar sesión</button></div>
+    </aside>
+    <div class="main">
+      <div class="topbar">
+        <button class="burger" id="burger" type="button">=</button>
+        <h2 id="topTitle">Panel</h2>
+        <div class="userchip" style="text-align:right"><b id="userName"></b><span id="userRole"></span></div>
+        <button class="btn ghost sm" id="btnConn" type="button" hidden>Conexión</button>
+      </div>
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <div class="loading" id="loading" hidden>
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Configuración por defecto (editar config.js, no este archivo) -->
+  <script src="config.js"></script>
+  <script>
+    const LS_URL = "escolar_api_url";
+    const LS_SESSION = "escolar_session";
+    const LS_SHEET_ID = "escolar_sheet_id";
+    const LS_DRIVE_FOLDER = "escolar_drive_folder";
+
+    // Valores por defecto definidos en config.js (si el archivo no existe, objeto vacío)
+    const APP_CFG = (window.APP_CONFIG || {});
+
+    const API_ACTIONS = {
+      login: "login",
+      getChecklist: "get_checklist",
+      saveChecklist: "save_checklist",
+      getSites: "get_sites",
+      saveSite: "save_site",
+      updateSite: "update_site",
+      deleteSite: "delete_site",
+      getReview: "get_review",
+      getAllReports: "get_all_reports",
+      saveReview: "save_review",
+      uploadPhoto: "upload_photo"
+    };
+    const ACTIONS = API_ACTIONS;
+
+    let API_URL_val = "";
+    let SHEET_ID_val = "";
+    let DRIVE_FOLDER_val = "";
+    let USER = null;
+    let CURRENT_SITE = null;
+    let EDITING_ID = null;
+    let VIEW = "home";
+
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+
+    function uid() { return "ID-" + Date.now() + "-" + Math.floor(Math.random() * 1000); }
+    function esc(v) {
+      return String(v === undefined || v === null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function toast(msg, type) {
+      const d = document.createElement("div");
+      d.className = "toast " + (type || "");
+      d.textContent = msg;
+      $("#toasts").appendChild(d);
+      setTimeout(() => d.remove(), 3400);
+    }
+    function setLoading(on) { $("#loading").hidden = !on; }
+
+    // ── Configuración de conexión ──────────────────────────────────────────
+    // Prioridad: 1) parámetros de la URL  2) guardado en este dispositivo  3) config.js
+    (function initConnectionConfig() {
+      const params = new URLSearchParams(window.location.search);
+
+      const pUrl    = params.get("url");
+      const pSheet  = params.get("sheet");
+      const pFolder = params.get("folder");
+
+      if (pUrl)    { localStorage.setItem(LS_URL, pUrl.trim()); }
+      if (pSheet)  { localStorage.setItem(LS_SHEET_ID, pSheet.trim()); }
+      if (pFolder) { localStorage.setItem(LS_DRIVE_FOLDER, pFolder.trim()); }
+
+      API_URL_val     = localStorage.getItem(LS_URL) || APP_CFG.apiUrl || "";
+      SHEET_ID_val    = localStorage.getItem(LS_SHEET_ID) || APP_CFG.sheetId || "";
+      DRIVE_FOLDER_val = localStorage.getItem(LS_DRIVE_FOLDER) || APP_CFG.driveFolderId || "";
+    })();
+
+    function compressImageToBase64(file, maxSize = 1600, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Formato de imagen inválido."));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+              else { w = Math.round((w * maxSize) / h); h = maxSize; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            resolve(dataUrl.split(",")[1]);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function api(action, payload = {}) {
+      if (!API_URL_val) throw new Error("Configura la URL de Apps Script primero");
+
+      const body = {
+        action: action,
+        user: (USER && USER.usuario) ? USER.usuario : (payload.user || ""),
+        payload: { ...payload, sheetId: SHEET_ID_val }
+      };
+
+      try {
+        // Usar redirección y modo cors estándar para Apps Script Web App
+        const res = await fetch(API_URL_val, {
+          method: "POST",
+          body: JSON.stringify(body)
+        });
+
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          console.error("Respuesta no-JSON del servidor:", text.slice(0, 500));
+          throw new Error("El servidor no devolvió JSON (verifica permisos de Drive en Apps Script o actualiza la implementación).");
+        }
+        if (data.error) throw new Error(data.error);
+        return data;
+      } catch (e) {
+        console.error("Error de conexión:", e);
+        const m = (e && e.message) ? e.message : "";
+        if (m === "Failed to fetch" || m.indexOf("NetworkError") > -1 || m.indexOf("Load failed") > -1) {
+          throw new Error(
+            "No se pudo conectar con Google Apps Script. Causas habituales:\n" +
+            "1) El Code.gs desplegado está desactualizado o tiene un error → vuelve a pegarlo y crea una 'Nueva versión'.\n" +
+            "2) El despliegue no tiene acceso 'Cualquier persona'.\n" +
+            "3) La URL de config.js no corresponde al despliegue vigente."
+          );
+        }
+        throw new Error(m || "No se pudo conectar con Google Script.");
+      }
+    }
+
+    // Login / App
+    function showLogin(msg) {
+      $("#app").style.display = "none";
+      $("#loginView").style.display = "flex";
+      $("#loginErr").textContent = msg || "";
+      $("#loginErr").hidden = !msg;
+      $("#cfgUrl").value = API_URL_val || "";
+      if ($("#cfgSheetId")) $("#cfgSheetId").value = SHEET_ID_val || "";
+      if ($("#cfgDriveFolderId")) $("#cfgDriveFolderId").value = DRIVE_FOLDER_val || "";
+    }
+    function getDefaultView() {
+      if (!USER || !USER.rol) return "checklist";
+      const role = USER.rol.toLowerCase();
+      const first = NAV.find(n => n.roles.indexOf(role) > -1);
+      return first ? first.view : "checklist";
+    }
+    function showApp() {
+      $("#loginView").style.display = "none";
+      $("#app").style.display = "flex";
+      $("#userName").textContent = USER.nombre || USER.usuario || "Usuario";
+      $("#userRole").textContent = USER.rol || "";
+      $("#sideRole").textContent = USER.nombre || USER.usuario || "";
+      if (!API_URL_val) {
+        const savedSheet = localStorage.getItem(LS_SHEET_ID);
+        if (savedSheet) API_URL_val = "https://script.google.com/macros/s/" + savedSheet + "/exec";
+      }
+      buildNav();
+      const target = hasAccess(VIEW) ? VIEW : getDefaultView();
+      go(target);
+    }
+
+    // Navigation
+    const NAV = [
+      { view: "review", label: "Reporte de Sitios", roles: ["boss", "admin"] },
+      { view: "checklist", label: "Levantamiento", roles: ["user"] },
+      { view: "sites", label: "Sitios", roles: ["user"] }
+    ];
+
+    function buildNav() {
+      const nav = $("#nav");
+      if (!nav) return;
+      nav.innerHTML = "";
+
+      if (!USER || !USER.rol) {
+        nav.innerHTML = '<div class="hint" style="padding:10px;color:#f00">Error: Rol de usuario no detectado.</div>';
+        return;
+      }
+
+      const role = USER.rol.toLowerCase();
+
+      NAV.forEach(item => {
+        if (USER && item.roles.indexOf(role) === -1) return;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = item.label;
+        b.dataset.view = item.view;
+        b.onclick = () => go(item.view);
+        nav.appendChild(b);
+      });
+    }
+
+    function go(view) {
+      if (!USER || !hasAccess(view)) view = getDefaultView();
+      VIEW = view;
+      $$("#nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      const item = NAV.find(n => n.view === view);
+      $("#topTitle").textContent = item ? item.label : "";
+      $("#sidebar").classList.remove("open");
+      renderView();
+    }
+
+    function hasAccess(view) {
+      if (!USER || !USER.rol) return false;
+      const item = NAV.find(n => n.view === view);
+      const role = USER.rol.toLowerCase();
+      return item ? item.roles.indexOf(role) > -1 : false;
+    }
+
+    // Render views
+    function renderView() {
+      const c = $("#content");
+      if (!c) return;
+      if (VIEW === "review") renderReview(c);
+      else if (VIEW === "checklist") renderChecklist(c);
+      else if (VIEW === "sites") renderSites(c);
+      else go(getDefaultView());
+    }
+
+    function renderChecklist(c) {
+      c.innerHTML =
+        '<div class="page-head">' +
+        '<div><h1>Levantamiento de Fotografías</h1><p>Selecciona un sitio para completar el checklist en campo</p></div>' +
+        '</div>' +
+        '<div class="checklist-card">' +
+        '<div class="controls">' +
+        '<label class="ctl" style="flex:2;min-width:240px"><span>Sitio</span><select class="in" id="siteSelectCheck"><option value="">Seleccionar sitio...</option></select></label>' +
+        '<label class="ctl" style="flex:1;min-width:170px"><span>Fecha</span><input class="in" type="date" id="checkDate" value="' + today() + '"></label>' +
+        '</div>' +
+        '<div id="checklistContent">' +
+        '<div class="hint">Selecciona un sitio para cargar el checklist</div>' +
+        '</div>' +
+        '</div>';
+
+      api(ACTIONS.getSites).then(r => {
+        const sel = $("#siteSelectCheck");
+        if (!sel) return;
+        sel.innerHTML = '<option value="">Seleccionar sitio...</option>';
+        const sites = r.sites || r || [];
+        sites.forEach(s => {
+          sel.innerHTML += '<option value="' + s.id + '">ID: ' + s.id + ' - Estructura: ' + s.estructura + ' (' + s.supervisor + ')</option>';
+        });
+        if (CURRENT_SITE) {
+          sel.value = CURRENT_SITE;
+          renderChecklistContent(CURRENT_SITE);
+        }
+      }).catch(e => toast("Error cargando sitios: " + e.message, "err"));
+
+      $("#siteSelectCheck").addEventListener("change", e => {
+        CURRENT_SITE = e.target.value; renderChecklistContent(CURRENT_SITE);
+      });
+    }
+
+    function renderChecklistItem(secId, key, label, data) {
+      const isChecked = data && (data[key] === true || (data[secId] && data[secId][key] === true));
+      const obsVal = (data && data[secId] && data[secId][key + "_obs"]) ? data[secId][key + "_obs"] : ((data && data[key + "_obs"]) || "");
+
+      // Helper: obtener URL de una foto por índice, con fallback al formato antiguo (_url) para el slot 1
+      function getPhotoUrl(i) {
+        const newKey = key + "_url" + i;
+        // Buscar clave nueva primero
+        if (data && data[secId] && data[secId][newKey]) return data[secId][newKey];
+        if (data && data[newKey]) return data[newKey];
+        // Compatibilidad hacia atrás: foto legacy (_url sin número) → aparece en slot 1
+        if (i === 1) {
+          const legacyKey = key + "_url";
+          if (data && data[secId] && data[secId][legacyKey]) return data[secId][legacyKey];
+          if (data && data[legacyKey]) return data[legacyKey];
+        }
+        return "";
+      }
+
+      // Generar hasta 3 slots de foto independientes
+      let photosHtml = '<div class="chk-photo-slots">';
+      for (let i = 1; i <= 3; i++) {
+        const photoUrl = getPhotoUrl(i);
+        photosHtml +=
+          '<div class="chk-photo-slot">' +
+            '<label class="chk-photo-btn ' + (photoUrl ? 'has-file' : '') + '">' +
+              '<span>' + (photoUrl ? ('✓ Foto ' + i) : ('📷 Foto ' + i)) + '</span>' +
+              '<input type="file" accept="image/*" capture="environment"' +
+                ' data-photo-sec="' + secId + '"' +
+                ' data-photo-key="' + key + '"' +
+                ' data-photo-idx="' + i + '"' +
+                ' hidden>' +
+            '</label>' +
+            (photoUrl
+              ? '<a class="btn ghost sm" href="' + esc(photoUrl) + '" target="_blank" rel="noopener" style="font-size:11px;white-space:nowrap">📂 Ver foto</a>'
+              : '<a class="btn ghost sm chk-drive-link" target="_blank" rel="noopener" style="display:none;font-size:11px;white-space:nowrap">📂 Ver foto</a>') +
+            '<img class="chk-thumb" style="display:none" alt="preview ' + i + '">' +
+          '</div>';
+      }
+      photosHtml += '</div>';
+
+      return '<div class="chk-item ' + (isChecked ? 'done' : '') + '" data-item-sec="' + secId + '" data-item-key="' + key + '">' +
+        '<div class="chk-item-title">' + esc(label) + '</div>' +
+        '<div class="chk-actions">' +
+          '<label class="chk-toggle"><input type="checkbox" data-sec="' + secId + '" data-key="' + key + '" ' + (isChecked ? "checked" : "") + '> <span>Fotografía tomada</span></label>' +
+        '</div>' +
+        photosHtml +
+        '<div><input type="text" class="in" data-obs-sec="' + secId + '" data-obs-key="' + key + '" value="' + esc(obsVal) + '" placeholder="Observación (opcional)..." style="font-size:13px"></div>' +
+        '</div>';
+    }
+
+    const CHECKLIST_SECTIONS = [
+          {
+            id: "pre-exec", title: "1. PRE-EJECUCIÓN (SOW sección 6)", items: [
+              { key: "vista_general", label: "Vista general del sitio mostrando la estructura y la ubicación planificada de la investigación." },
+              { key: "placa", label: "Placa o identificación de la estructura, legible y en foco." },
+              { key: "sitio_izq", label: "Vista del sitio (izquierda): condiciones generales y restricciones de acceso." },
+              { key: "sitio_centro", label: "Vista del sitio (centro): condiciones generales y restricciones de acceso." },
+              { key: "sitio_der", label: "Vista del sitio (derecha): condiciones generales y restricciones de acceso." },
+              { key: "daños", label: "Daños preexistentes, fisuras, indicios de asentamiento o vandalismo." },
+              { key: "terreno", label: "Condición del terreno en la zona de excavación antes de la intervención." },
+              { key: "concreto", label: "Condición superficial del concreto: calidad de acabado, vacíos o áreas de reparación." }
+            ]
+          },
+          {
+            id: "seguridad", title: "2. SEGURIDAD (SOW sección 7)", items: [
+              { key: "perimetro", label: "Perímetro de excavación con controles de seguridad implementados (barreras y señalización)." },
+              { key: "apuntalamiento", label: "Sistema de apuntalamiento instalado, mostrando la profundidad alcanzada y la estabilidad del frente de excavación." }
+            ]
+          },
+          {
+            id: "excavacion", title: "3. EXCAVACIÓN Y RESTAURACIÓN (SOW sección 8)", items: [
+              { key: "exc_inicio", label: "Inicio de la excavación mostrando la condición original del terreno y los límites definidos." },
+              { key: "exc_progreso", label: "Progreso de la excavación mostrando la profundidad alcanzada (mínimo 2 m si es seguro) y las condiciones de los taludes." },
+              { key: "cimentacion", label: "Cimentación expuesta mostrando la superficie utilizada para las mediciones e interpretación." },
+              { key: "agua", label: "Presencia de agua y sistema de bombeo o control utilizado, o la condición que impide continuar de forma segura (si aplica)." },
+              { key: "cobertura", label: "Cobertura instalada para proteger la excavación durante lluvia (si aplica)." },
+              { key: "relleno", label: "Colocación y compactación del relleno suelo-cemento durante la restauración." },
+              { key: "sitio_final", label: "Condición final del sitio restaurado: sin excavaciones abiertas y con terminación segura." }
+            ]
+          },
+          {
+            id: "refuerzo", title: "4. REFORZO (SOW secciones 8.3 y 10)", items: [
+              { key: "superficie_limpia", label: "Superficie limpia y ventana de inspección marcada, antes del corte o remoción." },
+              { key: "recubrimiento", label: "Recubrimiento de concreto removido mostrando barras principales y estribos con suficiente exposición para identificar el espaciamiento." },
+              { key: "diametro1", label: "Medición del diámetro de la barra con calibrador o herramienta equivalente, con lectura visible [Foto de CONTEXTO]." },
+              { key: "diametro2", label: "Medición del diámetro de la barra con calibrador o herramienta equivalente, con lectura visible [Foto de LECTURA, acercamiento]." },
+              { key: "espaciamiento1", label: "Medición del espaciamiento de barras con cinta métrica, con lectura visible [Foto de CONTEXTO]." },
+              { key: "espaciamiento2", label: "Medición del espaciamiento de barras con cinta métrica, con lectura visible [Foto de LECTURA, acercamiento]." },
+              { key: "material_rep", label: "Material de reparación durante su aplicación (empaque y área intervenida)." },
+              { key: "reparacion_final", label: "Reparación finalizada mostrando la restitución de la superficie." }
+            ]
+          },
+          {
+            id: "tipo_cim", title: "5. SEGÚN EL TIPO DE CIMENTACIÓN (SOW sección 9) - llenar solo el que aplique", items: [
+              {
+                id: "pilotes", title: "5.1 Pilotes (9.2)", items: [
+                  { key: "cabezal", label: "Exposición del cabezal de pilotes mostrando las marcas de referencia y la ubicación de los pilotos." },
+                  { key: "diametro_p", label: "Medición del diámetro del pilote o de su sección lateral, con lectura visible [Foto de CONTEXTO]." },
+                  { key: "diametro_p2", label: "Medición del diámetro del pilote o de su sección lateral, con lectura visible [Foto de LECTURA, acercamiento]." },
+                  { key: "espaciamiento_p", label: "Medición del espaciamiento entre pilotes adyacentes, con lectura visible [Foto de CONTEXTO]." },
+                  { key: "espaciamiento_p2", label: "Medición del espaciamiento entre pilotos adyacentes, con lectura visible [Foto de LECTURA, acercamiento]." }
+                ]
+              },
+              {
+                id: "caissons", title: "5.2 Caissons / Tubulones (9.3)", items: [
+                  { key: "fuste", label: "Exposición del fuste mostrando la geometría y la ubicación de las ventanas de inspección del refuerzo." },
+                  { key: "sondeo", label: "Puntos de sondeo marcados a intervalos regulares (aprox. 20 cm) a lo largo del perímetro." },
+                  { key: "profundidad1", label: "Medición de la profundidad de sondeo mostrando la profundidad alcanzada en un punto específico [Foto de CONTEXTO]." },
+                  { key: "profundidad2", label: "Medición de la profundidad de sondeo mostrando la profundidad alcanzada en un punto específico [Foto de LECTURA, acercamiento]." },
+                  { key: "terminacion", label: "Evidencia de la condición de terminación del sondeo (rechazo, obstrucción o presencia de agua subterránea)." }
+                ]
+              },
+              {
+                id: "zapatas", title: "5.3 Zapatas aisladas / Losas de cimentación / Radier (9.4)", items: [
+                  { key: "superior", label: "Vista superior mostrando la geometría general y la ubicación de los pedestales en relación con los bordes." },
+                  { key: "dim_planta", label: "Medición de dimensiones en planta, con la lectura visible [Foto de CONTEXTO]." },
+                  { key: "dim_planta2", label: "Medición de dimensiones en planta, con la lectura visible [Foto de LECTURA, acercamiento]." },
+                  { key: "espesor1", label: "Medición del espesor o profundidad de empotramiento, con la lectura visible [Foto de CONTEXTO]." },
+                  { key: "espesor2", label: "Medición del espesor o profundidad de empotramiento, con la lectura visible [Foto de LECTURA, acercamiento]." }
+                ]
+              },
+              {
+                id: "anclajes", title: "5.4 Anclajes en roca (9.5)", items: [
+                  { key: "general", label: "Vista general mostrando la geometría del bloque y la ubicación visible de los anclajes." },
+                  { key: "herraje", label: "Detalle cercano de los herrajes de anclaje o tendones, cuando sean visibles, sin causar daño." }
+                ]
+              }
+            ]
+          },
+          {
+            id: "arriostradas", title: "6. ESTRUCTURAS ARRIOSTRADAS (SOW sección 11)", items: [
+              { key: "ubicacion", label: "Ubicación y límites de la excavación de la cimentación del mástil." },
+              { key: "bloque", label: "Investigación del bloque de anclaje evidenciando que la excavación se mantiene fuera de la proyección de los vientos." },
+              { key: "barreno", label: "Uso del método de barreno para investigación indirecta en bloques intermedios (cuando aplique)." },
+              { key: "dif_elev1", label: "Medición de diferencias de elevación entre bloques de anclaje en distintos niveles, con la lectura visible [Foto de CONTEXTO] (sitios en pendiente)." },
+              { key: "dif_elev2", label: "Medición de diferencias de elevación entre bloques de anclaje en distintos niveles, con la lectura visible [Foto de LECTURA, acercamiento] (sitios en pendiente)." }
+            ]
+          },
+          {
+            id: "no_concluyentes", title: "7. CONDICIONES NO CONCLUYENTES (SOW sección 14) - solo si no se puede concluir", items: [
+              { key: "limitante", label: "Condición limitante que impide un mapeo concluyente (agua subterránea, obstrucciones o excavación inestable)." },
+              { key: "max_exposicion", label: "Máximo nivel de exposición alcanzado que respalde la limitación reportada." },
+              { key: "video", label: "VIDEO (opcional): registro de inserción de barreno o sondeo cuando las fotos no capturen la limitación." }
+            ]
+          }
+    ];
+
+    function renderChecklistContent(siteId) {
+      if (!siteId) { $("#checklistContent").innerHTML = '<div class="hint">Selecciona un sitio para cargar el checklist</div>'; return; }
+      api(ACTIONS.getChecklist, { siteId: siteId }).then(r => {
+        const itemsList = (r && Array.isArray(r.items)) ? r.items : [];
+        let data = itemsList.length ? (itemsList[itemsList.length - 1].data || {}) : (r && !r.items ? r : {});
+        let html = "";
+        const sections = CHECKLIST_SECTIONS;
+
+        let totalCheck = 0; let totalDone = 0;
+        let sectionsHtml = "";
+        sections.forEach((sec, idx) => {
+          let secTotal = 0; let secDone = 0;
+          let secBody = "";
+          const items = sec.items || [];
+          items.forEach(it => {
+            if (it.items) {
+              let subTotal = 0; let subDone = 0;
+              let subBody = "";
+              it.items.forEach(sub => {
+                const subKey = sub.key;
+                subBody += renderChecklistItem(sec.id, subKey, sub.label, data);
+                subTotal++;
+                if (data && (data[subKey] === true || (data[sec.id] && data[sec.id][subKey] === true))) subDone++;
+              });
+              secTotal += subTotal;
+              secDone += subDone;
+              secBody += '<details class="chk-acc chk-sub"' + (subDone > 0 ? ' open' : '') + '>';
+              secBody += '<summary><span>' + it.title + '</span><span class="chk-sec-count ' + (subDone === subTotal ? 'complete' : '') + '" data-sub-count="' + it.id + '">' + subDone + '/' + subTotal + '</span></summary>';
+              secBody += '<div class="chk-acc-body">' + subBody + '</div></details>';
+            } else {
+              const key = it.key;
+              secBody += renderChecklistItem(sec.id, key, it.label, data);
+              secTotal++;
+              if (data && (data[key] === true || (data[sec.id] && data[sec.id][key] === true))) secDone++;
+            }
+          });
+          totalCheck += secTotal;
+          totalDone += secDone;
+          const isOpen = idx === 0 || (secDone > 0 && secDone < secTotal);
+          sectionsHtml += '<details class="chk-acc" id="sec-' + sec.id + '"' + (isOpen ? ' open' : '') + '>';
+          sectionsHtml += '<summary><span>' + sec.title + '</span><span class="chk-sec-count ' + (secDone === secTotal ? 'complete' : '') + '" data-sec-count="' + sec.id + '">' + secDone + '/' + secTotal + '</span></summary>';
+          sectionsHtml += '<div class="chk-acc-body">' + secBody + '</div></details>';
+        });
+
+        const pct = totalCheck ? Math.round((totalDone / totalCheck) * 100) : 0;
+        html += '<div class="chk-bar">';
+        html += '  <div class="chk-prog-wrap">';
+        html += '    <div class="chk-prog-meta"><span>Avance del levantamiento</span><b id="chkProgText">' + totalDone + ' / ' + totalCheck + ' (' + pct + '%)</b></div>';
+        html += '    <div class="chk-prog-track"><div class="chk-prog-fill" id="chkProgFill" style="width:' + pct + '%"></div></div>';
+        html += '  </div>';
+        html += '  <button class="btn primary" id="btnSaveChecklist">Guardar Checklist</button>';
+        html += '</div>';
+        html += sectionsHtml;
+
+        $("#checklistContent").innerHTML = html;
+
+        function updateChecklistProgress() {
+          const allBoxes = $$("#checklistContent input[type=checkbox][data-sec]");
+          const doneBoxes = allBoxes.filter(b => b.checked);
+          const p = allBoxes.length ? Math.round((doneBoxes.length / allBoxes.length) * 100) : 0;
+          if ($("#chkProgText")) $("#chkProgText").textContent = doneBoxes.length + " / " + allBoxes.length + " (" + p + "%)";
+          if ($("#chkProgFill")) $("#chkProgFill").style.width = p + "%";
+
+          $$("[data-sec-count]").forEach(badge => {
+            const sId = badge.dataset.secCount;
+            const boxes = $$('#sec-' + sId + ' input[type=checkbox][data-sec]');
+            const d = boxes.filter(b => b.checked).length;
+            badge.textContent = d + "/" + boxes.length;
+            badge.classList.toggle("complete", boxes.length > 0 && d === boxes.length);
+          });
+        }
+
+        $$("#checklistContent input[type=checkbox][data-sec]").forEach(el => {
+          el.addEventListener("change", e => {
+            const key = e.target.dataset.key;
+            const sec = e.target.dataset.sec;
+            if (!data) data = {};
+            if (data[sec] === undefined) data[sec] = {};
+            data[sec][key] = e.target.checked;
+            const card = e.target.closest(".chk-item");
+            if (card) card.classList.toggle("done", e.target.checked);
+            updateChecklistProgress();
+          });
+        });
+
+        $$("#checklistContent input[data-obs-sec]").forEach(el => {
+          el.addEventListener("input", e => {
+            const key = e.target.dataset.obsKey;
+            const sec = e.target.dataset.obsSec;
+            if (!data) data = {};
+            if (data[sec] === undefined) data[sec] = {};
+            data[sec][key + "_obs"] = e.target.value;
+          });
+        });
+
+        $$("#checklistContent input[type=file][data-photo-sec]").forEach(el => {
+          el.addEventListener("change", async e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const sec  = e.target.dataset.photoSec;
+            const key  = e.target.dataset.photoKey;
+            const idx  = e.target.dataset.photoIdx || "1";   // "1", "2" o "3"
+            const urlKey = key + "_url" + idx;                // clave de almacenamiento
+
+            const slot  = e.target.closest(".chk-photo-slot");
+            const btn   = e.target.closest(".chk-photo-btn");
+            const sp    = btn ? btn.querySelector("span") : null;
+            const card  = e.target.closest(".chk-item");
+            const thumb = slot ? slot.querySelector(".chk-thumb") : null;
+
+            // Mostrar preview local inmediatamente
+            if (thumb) {
+              thumb.src = URL.createObjectURL(file);
+              thumb.style.display = "block";
+            }
+            if (sp) sp.textContent = "⏳ Subiendo...";
+
+            try {
+              const base64   = await compressImageToBase64(file);
+              const fileName = (CURRENT_SITE || "SITIO") + "_" + sec + "_" + key + "_f" + idx + "_" + Date.now() + ".jpg";
+
+              const res = await api(ACTIONS.uploadPhoto, {
+                siteId:   CURRENT_SITE,
+                secId:    sec,
+                key:      urlKey,
+                fileName: fileName,
+                mimeType: "image/jpeg",
+                base64:   base64,
+                folderId: DRIVE_FOLDER_val
+              });
+
+              // Guardar URL en el objeto local
+              if (!data) data = {};
+              if (!data[sec]) data[sec] = {};
+              data[sec][urlKey] = res.url;
+
+              // Auto-marcar checkbox
+              if (card) {
+                const cb = card.querySelector('input[type="checkbox"]');
+                if (cb && !cb.checked) {
+                  cb.checked = true;
+                  cb.dispatchEvent(new Event("change"));
+                }
+              }
+
+              // Actualizar UI del slot
+              if (btn) btn.classList.add("has-file");
+              if (sp)  sp.textContent = "✓ Foto " + idx;
+              if (slot) {
+                const link = slot.querySelector("a.btn");
+                if (link) {
+                  link.href = res.url;
+                  link.textContent = "📂 Ver foto";
+                  link.style.display = "inline-flex";
+                }
+              }
+
+              // ─── AUTO-GUARDAR en Sheet para que la URL persista al recargar ───
+              if (sp) sp.textContent = "✓ Foto " + idx + " · Guardando...";
+              try {
+                await api(ACTIONS.saveChecklist, {
+                  siteId:  CURRENT_SITE,
+                  fecha:   $("#checkDate") ? $("#checkDate").value : "",
+                  data:    data,
+                  usuario: (USER && USER.usuario) ? USER.usuario : "unknown"
+                });
+                if (sp) sp.textContent = "✓ Foto " + idx;
+                toast("Foto " + idx + " guardada en Drive y en Sheet ✓", "ok");
+              } catch (saveErr) {
+                // Si falla el guardado en Sheet, la foto ya está en Drive al menos
+                if (sp) sp.textContent = "✓ Foto " + idx + " (Drive)";
+                toast("Foto subida a Drive. Presiona 'Guardar Checklist' para registrarla.", "warn");
+              }
+
+            } catch (err) {
+              if (sp) sp.textContent = "📷 Foto " + idx + " (reintentar)";
+              toast("Error subiendo foto " + idx + ": " + err.message, "err");
+            } finally {
+              // Permite volver a seleccionar el mismo archivo (reemplazo o reintento)
+              try { e.target.value = ""; } catch (ignore) { }
+            }
+          });
+        });
+
+        $("#btnSaveChecklist").addEventListener("click", () => saveChecklistData(data || {}));
+      }).catch(e => toast("Error cargando checklist: " + e.message, "err"));
+    }
+
+    function saveChecklistData(data) {
+      if (!CURRENT_SITE) { toast("Selecciona un sitio primero", "warn"); return; }
+      setLoading(true);
+      api(ACTIONS.saveChecklist, { siteId: CURRENT_SITE, fecha: $("#checkDate").value, data: data, usuario: USER.usuario || "unknown" }).then(r => {
+        setLoading(false);
+        toast("Checklist guardado correctamente", "ok");
+        renderChecklistContent(CURRENT_SITE);
+      }).catch(e => {
+        setLoading(false);
+        toast("Error guardando: " + e.message, "err");
+      });
+    }
+
+    let ALL_REPORTS = [];
+
+    function countPhotosInData(data) {
+      if (!data) return { checked: 0, drive: 0 };
+      let checked = 0, drive = 0;
+      CHECKLIST_SECTIONS.forEach(sec => {
+        (sec.items || []).forEach(it => {
+          const list = it.items ? it.items : [it];
+          list.forEach(sub => {
+            if (data[sub.key] === true || (data[sec.id] && data[sec.id][sub.key] === true)) checked++;
+            // Contar fotos: formato antiguo (_url) + nuevo (_url1, _url2, _url3)
+            const urlSuffixes = ["_url", "_url1", "_url2", "_url3"];
+            urlSuffixes.forEach(suf => {
+              if (data[sub.key + suf] || (data[sec.id] && data[sec.id][sub.key + suf])) drive++;
+            });
+          });
+        });
+      });
+      return { checked, drive };
+    }
+
+    function fmtDate(d) {
+      if (!d) return "-";
+      const s = String(d);
+      return s.length >= 10 ? s.slice(0, 10) : s;
+    }
+
+    function renderReview(c) {
+      c.innerHTML =
+        '<div class="page-head">' +
+          '<div><h1>Reporte de Sitios</h1><p>Vista general de todos los sitios, fotografías en Drive y dictamen</p></div>' +
+          '<div class="head-actions">' +
+            '<input class="search" id="repSearch" placeholder="Buscar sitio, supervisor o estructura...">' +
+            '<select class="in" id="repFilter" style="width:auto;min-width:150px">' +
+              '<option value="">Todos los estados</option>' +
+              '<option value="pendiente">Pendientes</option>' +
+              '<option value="aprobado">Aprobados</option>' +
+              '<option value="rechazado">Rechazados</option>' +
+            '</select>' +
+            '<button class="btn ghost sm" id="btnRefreshRep" type="button">Actualizar</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="stats" id="repStats"></div>' +
+        '<div class="rep-grid" id="repGrid"></div>';
+
+      $("#repSearch").addEventListener("input", renderReportsTable);
+      $("#repFilter").addEventListener("change", renderReportsTable);
+      $("#btnRefreshRep").addEventListener("click", loadAllReports);
+      loadAllReports();
+    }
+
+    function loadAllReports() {
+      setLoading(true);
+      api(ACTIONS.getAllReports).then(r => {
+        setLoading(false);
+        ALL_REPORTS = (r && r.reports) ? r.reports : [];
+        renderReportsTable();
+      }).catch(e => {
+        setLoading(false);
+        toast("Error cargando reportes: " + e.message, "err");
+      });
+    }
+
+    function renderReportsTable() {
+      const q = ($("#repSearch") ? $("#repSearch").value : "").trim().toLowerCase();
+      const st = $("#repFilter") ? $("#repFilter").value : "";
+
+      const total = ALL_REPORTS.length;
+      const conLev = ALL_REPORTS.filter(x => x.checklistData).length;
+      const aprob = ALL_REPORTS.filter(x => (x.estado || "pendiente").toLowerCase() === "aprobado").length;
+      const pend = ALL_REPORTS.filter(x => (x.estado || "pendiente").toLowerCase() === "pendiente").length;
+
+      if ($("#repStats")) {
+        $("#repStats").innerHTML =
+          '<div class="stat"><div class="n">' + total + '</div><div class="l">Total de Sitios</div></div>' +
+          '<div class="stat"><div class="n">' + conLev + '</div><div class="l">Con Levantamiento</div></div>' +
+          '<div class="stat"><div class="n" style="color:var(--ok)">' + aprob + '</div><div class="l">Aprobados</div></div>' +
+          '<div class="stat"><div class="n" style="color:var(--warn)">' + pend + '</div><div class="l">Pendientes</div></div>';
+      }
+
+      const filtered = ALL_REPORTS.filter(it => {
+        const estado = (it.estado || "pendiente").toLowerCase();
+        if (st && estado !== st) return false;
+        if (q) {
+          const hay = (it.id + " " + it.supervisor + " " + it.cuadrilla + " " + it.estructura + " " + it.cimentacion).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      const grid = $("#repGrid");
+      if (!grid) return;
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="card empty" style="grid-column:1/-1">No hay sitios que coincidan con el filtro</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(it => {
+        const counts = countPhotosInData(it.checklistData);
+        const status = (it.estado || "pendiente").toLowerCase();
+        const statusClass = status === "aprobado" ? "ok" : status === "rechazado" ? "err" : "warn";
+        return '<div class="rep-card">' +
+          '<div class="rep-card-head">' +
+            '<div><div class="rep-card-id">' + esc(it.id) + '</div><div class="rep-card-date">Fecha: ' + esc(fmtDate(it.fecha)) + '</div></div>' +
+            '<span class="badge ' + statusClass + '">' + esc(status) + '</span>' +
+          '</div>' +
+          '<div class="rep-card-meta">' +
+            '<div><span>Supervisor</span><b>' + esc(it.supervisor || "-") + '</b></div>' +
+            '<div><span>Cuadrilla</span><b>' + esc(it.cuadrilla || "-") + '</b></div>' +
+            '<div><span>Cimentación</span><b>' + esc(it.cimentacion || "-") + '</b></div>' +
+            '<div><span>Estructura</span><b>' + esc(it.estructura || "-") + '</b></div>' +
+          '</div>' +
+          '<div class="rep-card-foot">' +
+            '<div style="font-size:12.5px">' + (it.checklistData ? ('<b>' + counts.checked + '</b> marcadas · <b>' + counts.drive + '</b> en Drive') : '<span style="color:var(--mut)">Sin levantamiento</span>') + '</div>' +
+            '<button class="btn primary sm" type="button" onclick="openReportDetail(\'' + esc(it.id).replace(/'/g, "\\'") + '\')">Ver Reporte</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function openReportDetail(siteId) {
+      const rep = ALL_REPORTS.find(x => String(x.id) === String(siteId));
+      if (!rep) return;
+
+      const data = rep.checklistData || {};
+      const counts = countPhotosInData(rep.checklistData);
+
+      let sectionsHtml = "";
+      if (!rep.checklistData) {
+        sectionsHtml = '<div class="hint">Este sitio aún no tiene un levantamiento guardado en la hoja Checklist.</div>';
+      } else {
+        let secIndex = 0;
+        CHECKLIST_SECTIONS.forEach(sec => {
+          let rowsHtml = "";
+          let secCount = 0;
+          (sec.items || []).forEach(it => {
+            const list = it.items ? it.items : [it];
+            list.forEach(sub => {
+              const checked = data[sub.key] === true || (data[sec.id] && data[sec.id][sub.key] === true);
+              const obs = (data[sec.id] && data[sec.id][sub.key + "_obs"]) || data[sub.key + "_obs"] || "";
+              // Recopilar todas las URLs: formato antiguo + nuevo (_url1, _url2, _url3)
+              const photoUrls = [];
+              ["_url", "_url1", "_url2", "_url3"].forEach(suf => {
+                const u = (data[sec.id] && data[sec.id][sub.key + suf]) || data[sub.key + suf] || "";
+                if (u) photoUrls.push(u);
+              });
+              // Deduplicar (por si _url y _url1 tienen el mismo valor)
+              const uniqueUrls = [...new Set(photoUrls)];
+              if (!checked && !obs && !uniqueUrls.length) return;
+              secCount++;
+              const linksHtml = uniqueUrls.length
+                ? uniqueUrls.map((u, i) => '<a class="btn ghost sm" href="' + esc(u) + '" target="_blank" rel="noopener" style="font-size:12px">📂 Foto ' + (i + 1) + '</a>').join(" ")
+                : '<span style="color:var(--mut);font-size:12px">Sin archivo</span>';
+              rowsHtml += '<div class="rep-row">' +
+                '<div style="flex:1;min-width:200px">' +
+                  '<div>' + (checked ? '<span style="color:var(--ok);font-weight:700">✓</span> ' : '• ') + esc(sub.label) + '</div>' +
+                  (obs ? '<div style="color:var(--mut);font-size:12px;margin-top:4px">Obs: ' + esc(obs) + '</div>' : '') +
+                '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap">' + linksHtml + '</div>' +
+                '</div>';
+            });
+          });
+          if (rowsHtml) {
+            sectionsHtml += '<details class="chk-acc" style="margin-bottom:0"' + (secIndex === 0 ? ' open' : '') + '>' +
+              '<summary><span>' + esc(sec.title) + '</span><span class="chk-sec-count">' + secCount + ' ítems</span></summary>' +
+              '<div>' + rowsHtml + '</div>' +
+              '</details>';
+            secIndex++;
+          }
+        });
+        if (!sectionsHtml) {
+          sectionsHtml = '<div class="hint">El levantamiento se guardó sin ítems marcados.</div>';
+        }
+      }
+
+      const backdrop = document.createElement("div");
+      backdrop.className = "modal-backdrop";
+      backdrop.innerHTML =
+        '<div class="modal-box">' +
+          '<div class="modal-head">' +
+            '<div><h2 style="font-size:17px">Reporte del Sitio: ' + esc(rep.id) + '</h2><div style="font-size:12px;color:var(--mut)">' + esc(rep.estructura) + ' · ' + esc(rep.cimentacion) + ' · Supervisor: ' + esc(rep.supervisor) + '</div></div>' +
+            '<button class="btn ghost sm" id="closeRepModal" type="button">Cerrar</button>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<div class="controls" style="margin-bottom:0">' +
+              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último levantamiento</span><div><b>' + esc(rep.checklistUsuario || "-") + '</b> (' + esc(fmtDate(rep.checklistFecha)) + ')</div></div>' +
+              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Fotografías</span><div><b>' + counts.checked + '</b> marcadas · <b>' + counts.drive + '</b> en Drive</div></div>' +
+            '</div>' +
+            sectionsHtml +
+            '<details class="chk-acc" style="margin-bottom:0" open>' +
+              '<summary><span>Dictamen del Jefe</span><span class="chk-sec-count">' + esc(rep.estado || "pendiente") + '</span></summary>' +
+              '<div style="padding:14px;display:flex;flex-direction:column;gap:10px">' +
+                '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+                  '<label class="ctl" style="min-width:180px"><span>Estado</span>' +
+                    '<select class="in" id="revStatusIn">' +
+                      '<option value="pendiente">Pendiente</option>' +
+                      '<option value="aprobado">Aprobado</option>' +
+                      '<option value="rechazado">Rechazado</option>' +
+                    '</select>' +
+                  '</label>' +
+                  '<label class="ctl" style="flex:1;min-width:220px"><span>Observaciones</span>' +
+                    '<input class="in" id="revObsIn" value="' + esc(rep.observaciones || "") + '" placeholder="Comentarios de aprobación o correcciones...">' +
+                  '</label>' +
+                '</div>' +
+                '<div><button class="btn primary" id="btnSaveRevModal" type="button">Guardar Revisión</button></div>' +
+              '</div>' +
+            '</details>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(backdrop);
+      $("#revStatusIn").value = (rep.estado || "pendiente").toLowerCase();
+
+      const closeModal = () => backdrop.remove();
+      $("#closeRepModal").addEventListener("click", closeModal);
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
+
+      $("#btnSaveRevModal").addEventListener("click", () => {
+        const estado = $("#revStatusIn").value;
+        const observaciones = $("#revObsIn").value.trim();
+        setLoading(true);
+        api(ACTIONS.saveReview, {
+          siteId: rep.id,
+          usuario: (USER && USER.usuario) ? USER.usuario : "boss",
+          num_fotos: counts.drive || counts.checked,
+          estado: estado,
+          observaciones: observaciones
+        }).then(() => {
+          setLoading(false);
+          toast("Revisión guardada correctamente", "ok");
+          closeModal();
+          loadAllReports();
+        }).catch(err => {
+          setLoading(false);
+          toast("Error guardando revisión: " + err.message, "err");
+        });
+      });
+    }
+
+    function renderSites(c) {
+      c.innerHTML =
+        '<div class="page-head">' +
+        '<div><h1>Gestión de Sitios / Obras</h1><p>Registra nuevos sitios o proyectos de cimentación</p></div>' +
+        '</div>' +
+        '<div class="card" style="margin-bottom:20px">' +
+        '<div class="section-title">Nuevo Sitio</div>' +
+        '<form id="siteForm" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+        '<label class="ctl" style="flex:1"><span>ID del Sitio</span><input class="in" id="siteIdIn" placeholder="Ej: SITIO-001" required></label>' +
+        '<label class="ctl" style="flex:1"><span>Fecha</span><input class="in" type="date" id="siteDateIn" value="' + today() + '" required></label>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+        '<label class="ctl" style="flex:2;min-width:200px"><span>Lugar</span><input class="in" id="siteLugarIn" placeholder="Ubicación del sitio" required></label>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+        '<label class="ctl" style="flex:1"><span>Supervisor</span><input class="in" id="siteSupIn" placeholder="Nombre del supervisor" required></label>' +
+        '<label class="ctl" style="flex:1"><span>Cuadrilla</span><input class="in" id="siteCrewIn" placeholder="Nombre/Número de cuadrilla" required></label>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+        '<label class="ctl" style="flex:1"><span>Tipo de cimentación</span><input class="in" id="siteFoundIn" placeholder="Ej: Pilotes, Zapatas..." required></label>' +
+        '<label class="ctl" style="flex:1"><span>Tipo de estructura</span><input class="in" id="siteStructIn" placeholder="Ej: Mástil, Subestación..." required></label>' +
+        '</div>' +
+        '<div><button class="btn primary" type="submit">Guardar Sitio</button></div>' +
+        '</form>' +
+        '</div>' +
+        '<div class="card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+        '<div class="section-title" style="margin-bottom:0">Sitios Registrados</div>' +
+        '<button class="btn ghost sm" id="btnRefreshSites" type="button">🔄 Actualizar estado</button>' +
+        '</div>' +
+        '<div class="table-wrap" style="margin-top:12px">' +
+        '<table>' +
+        '<thead><tr><th>ID</th><th>Fecha</th><th>Lugar</th><th>Supervisor</th><th>Cuadrilla</th><th>Cimentación</th><th>Estructura</th><th>Estado</th><th>Observaciones del Jefe</th><th style="text-align:right">Acciones</th></tr></thead>' +
+        '<tbody id="sitesTableBody"></tbody>' +
+        '</table>' +
+        '</div>' +
+        '</div>';
+
+      loadSitesTable();
+
+      if ($("#btnRefreshSites")) {
+        $("#btnRefreshSites").addEventListener("click", () => loadSitesTable());
+      }
+
+      $("#siteForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const siteData = {
+          id:          $("#siteIdIn").value.trim(),
+          fecha:       $("#siteDateIn").value.trim(),
+          lugar:       $("#siteLugarIn").value.trim(),
+          supervisor:  $("#siteSupIn").value.trim(),
+          cuadrilla:   $("#siteCrewIn").value.trim(),
+          cimentacion: $("#siteFoundIn").value.trim(),
+          estructura:  $("#siteStructIn").value.trim()
+        };
+        setLoading(true);
+        api(ACTIONS.saveSite, siteData).then(() => {
+          setLoading(false);
+          toast("Sitio guardado exitosamente", "ok");
+          $("#siteForm").reset();
+          $("#siteDateIn").value = today();
+          loadSitesTable();
+        }).catch(err => {
+          setLoading(false);
+          toast("Error al guardar sitio: " + err.message, "err");
+        });
+      });
+    }
+
+    function loadSitesTable() {
+      // Cargamos sitios + reportes (estado y observaciones del jefe) en paralelo
+      Promise.all([
+        api(ACTIONS.getSites).catch(() => ({ sites: [] })),
+        api(ACTIONS.getAllReports).catch(() => ({ reports: [] }))
+      ]).then(([sr, rr]) => {
+        const tbody = $("#sitesTableBody");
+        if (!tbody) return;
+
+        const sites = (sr && sr.sites) ? sr.sites : (Array.isArray(sr) ? sr : []);
+        const reports = (rr && rr.reports) ? rr.reports : [];
+
+        // Índice de revisión por sitio (el reporte ya trae la última revisión)
+        const revMap = {};
+        reports.forEach(rp => { revMap[String(rp.id)] = rp; });
+
+        tbody.innerHTML = "";
+        if (!sites.length) {
+          tbody.innerHTML = '<tr><td colspan="10" class="empty">No hay sitios registrados</td></tr>';
+          return;
+        }
+
+        sites.forEach(s => {
+          const rp = revMap[String(s.id)] || null;
+          const estado = ((rp && rp.estado) || "pendiente").toString().toLowerCase();
+          const estadoClass = estado === "aprobado" ? "ok" : estado === "rechazado" ? "err" : "warn";
+          const obs = (rp && rp.observaciones) ? String(rp.observaciones) : "";
+
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td><b>' + esc(s.id) + '</b></td>' +
+            '<td>' + esc(String(s.fecha).slice(0, 10)) + '</td>' +
+            '<td>' + esc(s.lugar || "-") + '</td>' +
+            '<td>' + esc(s.supervisor) + '</td>' +
+            '<td>' + esc(s.cuadrilla) + '</td>' +
+            '<td>' + esc(s.cimentacion) + '</td>' +
+            '<td>' + esc(s.estructura) + '</td>' +
+            '<td><span class="badge ' + estadoClass + '">' + esc(estado) + '</span></td>' +
+            '<td>' + (obs
+              ? '<span title="' + esc(obs) + '" style="display:block;max-width:260px;white-space:normal;word-break:break-word;font-size:12.5px;color:var(--mut)">' + esc(obs) + '</span>'
+              : '<span style="color:var(--mut)">—</span>') + '</td>' +
+            '<td class="actions">' +
+              '<button class="btn ghost sm" data-action="ver" data-id="' + esc(s.id) + '" title="Ir al levantamiento">🔍 Ver</button> ' +
+              '<button class="btn ghost sm" data-action="editar" data-id="' + esc(s.id) + '" title="Editar sitio">✏️ Editar</button> ' +
+              '<button class="btn danger sm" data-action="eliminar" data-id="' + esc(s.id) + '" title="Eliminar sitio">🗑️</button>' +
+            '</td>';
+          tbody.appendChild(tr);
+        });
+
+        // Eventos de acciones
+        tbody.querySelectorAll("button[data-action]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const action = btn.dataset.action;
+            const siteId = btn.dataset.id;
+            const site   = sites.find(s => String(s.id) === String(siteId));
+            if (action === "ver") {
+              CURRENT_SITE = siteId;
+              go("checklist");
+            } else if (action === "editar") {
+              openEditSiteModal(site);
+            } else if (action === "eliminar") {
+              openDeleteSiteConfirm(site);
+            }
+          });
+        });
+
+      }).catch(e => toast("Error cargando sitios: " + e.message, "err"));
+    }
+
+    function openEditSiteModal(site) {
+      const backdrop = document.createElement("div");
+      backdrop.className = "modal-backdrop";
+      backdrop.innerHTML =
+        '<div class="modal-box" style="max-width:560px">' +
+          '<div class="modal-head">' +
+            '<h2 style="font-size:17px">Editar Sitio: ' + esc(site.id) + '</h2>' +
+            '<button class="btn ghost sm" id="closeEditSite">Cancelar</button>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<form id="editSiteForm" style="display:flex;flex-direction:column;gap:12px">' +
+              '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+                '<label class="ctl" style="flex:1"><span>ID del Sitio</span><input class="in" id="eSiteId" value="' + esc(site.id) + '" required></label>' +
+                '<label class="ctl" style="flex:1"><span>Fecha</span><input class="in" type="date" id="eSiteDate" value="' + esc(String(site.fecha).slice(0,10)) + '" required></label>' +
+              '</div>' +
+              '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+                '<label class="ctl" style="flex:2"><span>Lugar</span><input class="in" id="eSiteLugar" value="' + esc(site.lugar || "") + '"></label>' +
+              '</div>' +
+              '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+                '<label class="ctl" style="flex:1"><span>Supervisor</span><input class="in" id="eSiteSup" value="' + esc(site.supervisor) + '" required></label>' +
+                '<label class="ctl" style="flex:1"><span>Cuadrilla</span><input class="in" id="eSiteCrew" value="' + esc(site.cuadrilla) + '" required></label>' +
+              '</div>' +
+              '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+                '<label class="ctl" style="flex:1"><span>Tipo de cimentación</span><input class="in" id="eSiteFound" value="' + esc(site.cimentacion) + '" required></label>' +
+                '<label class="ctl" style="flex:1"><span>Tipo de estructura</span><input class="in" id="eSiteStruct" value="' + esc(site.estructura) + '" required></label>' +
+              '</div>' +
+              '<div><button class="btn primary" type="submit">Guardar cambios</button></div>' +
+            '</form>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(backdrop);
+      const close = () => backdrop.remove();
+      $("#closeEditSite").addEventListener("click", close);
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+
+      $("#editSiteForm").addEventListener("submit", ev => {
+        ev.preventDefault();
+        const updated = {
+          id:          $("#eSiteId").value.trim(),
+          fecha:       $("#eSiteDate").value.trim(),
+          lugar:       $("#eSiteLugar").value.trim(),
+          supervisor:  $("#eSiteSup").value.trim(),
+          cuadrilla:   $("#eSiteCrew").value.trim(),
+          cimentacion: $("#eSiteFound").value.trim(),
+          estructura:  $("#eSiteStruct").value.trim()
+        };
+        setLoading(true);
+        api(ACTIONS.updateSite, updated).then(() => {
+          setLoading(false);
+          toast("Sitio actualizado correctamente", "ok");
+          close();
+          loadSitesTable();
+        }).catch(err => {
+          setLoading(false);
+          toast("Error actualizando: " + err.message, "err");
+        });
+      });
+    }
+
+    function openDeleteSiteConfirm(site) {
+      const backdrop = document.createElement("div");
+      backdrop.className = "modal-backdrop";
+      backdrop.innerHTML =
+        '<div class="modal-box" style="max-width:420px">' +
+          '<div class="modal-head">' +
+            '<h2 style="font-size:17px">Eliminar Sitio</h2>' +
+            '<button class="btn ghost sm" id="closeDelSite">Cancelar</button>' +
+          '</div>' +
+          '<div class="modal-body" style="text-align:center;padding:28px 20px">' +
+            '<div style="font-size:36px;margin-bottom:12px">🗑️</div>' +
+            '<p style="font-size:15px;margin-bottom:6px">¿Eliminar el sitio <b>' + esc(site.id) + '</b>?</p>' +
+            '<p style="color:var(--mut);font-size:13px;margin-bottom:20px">Esta acción no se puede deshacer. El checklist y las fotos en Drive no se eliminan.</p>' +
+            '<div style="display:flex;gap:10px;justify-content:center">' +
+              '<button class="btn ghost" id="cancelDelSite">Cancelar</button>' +
+              '<button class="btn danger" id="confirmDelSite">Sí, eliminar</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(backdrop);
+      const close = () => backdrop.remove();
+      $("#closeDelSite").addEventListener("click", close);
+      $("#cancelDelSite").addEventListener("click", close);
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+
+      $("#confirmDelSite").addEventListener("click", () => {
+        setLoading(true);
+        api(ACTIONS.deleteSite, { id: site.id }).then(() => {
+          setLoading(false);
+          toast("Sitio eliminado", "ok");
+          close();
+          loadSitesTable();
+        }).catch(err => {
+          setLoading(false);
+          toast("Error eliminando: " + err.message, "err");
+        });
+      });
+    }
+
+    // Initialize
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Cargar valores guardados si existen
+      const savedUrl = localStorage.getItem(LS_URL);
+      const savedSheet = localStorage.getItem(LS_SHEET_ID);
+      const savedFolder = localStorage.getItem(LS_DRIVE_FOLDER);
+
+      if (savedUrl) API_URL_val = savedUrl;
+      if (savedSheet) SHEET_ID_val = savedSheet;
+      if (savedFolder) DRIVE_FOLDER_val = savedFolder;
+
+      // Actualizar los inputs de la configuración con lo que ya tenemos
+      $("#cfgUrl").value = API_URL_val;
+      if ($("#cfgSheetId")) $("#cfgSheetId").value = SHEET_ID_val;
+      if ($("#cfgDriveFolderId")) $("#cfgDriveFolderId").value = DRIVE_FOLDER_val;
+
+      // Try login with default if no session
+      if (!localStorage.getItem(LS_SESSION)) {
+        showLogin();
+        $("#loginForm").addEventListener("submit", async e => {
+          e.preventDefault();
+          setLoading(true);
+          try {
+            const r = await api(ACTIONS.login, { user: $("#loginUser").value });
+            setLoading(false);
+            if (r && r.success) {
+              USER = r.user;
+              localStorage.setItem(LS_SESSION, "1");
+              localStorage.setItem("user_data", JSON.stringify(USER));
+              showApp();
+              if (USER) buildNav();
+            } else {
+              toast(r.error || "Usuario incorrecto", "err");
+            }
+          } catch (err) {
+            setLoading(false);
+            toast(err.message, "err");
+          }
+        });
+      } else {
+        // Restaurar sesión
+        const savedUserData = localStorage.getItem("user_data");
+        if (savedUserData) {
+          USER = JSON.parse(savedUserData);
+          console.log("Usuario restaurado:", USER);
+        }
+        showApp();
+        if (USER) buildNav();
+      }
+
+      // ── Visibilidad de la configuración de conexión ─────────────────────
+      // Se oculta si ya hay URL + Sheet ID (config.js o guardados).
+      // Para mostrarla igualmente, abre la app con ?config=1
+      const forceCfg = new URLSearchParams(window.location.search).get("config") === "1";
+      const cfgComplete = !!(API_URL_val && SHEET_ID_val);
+      const showCfg = forceCfg || !cfgComplete;
+
+      if ($("#toggleCfg")) $("#toggleCfg").hidden = !showCfg;
+      if (!showCfg && $("#cfgBox")) $("#cfgBox").hidden = true;
+      // El botón "Conexión" de la barra superior queda oculto para TODOS los roles.
+      // Solo se muestra al abrir la app con ?config=1 (uso del administrador técnico).
+      if ($("#btnConn")) $("#btnConn").hidden = !forceCfg;
+
+      // Burger menu (mobile)
+      if ($("#burger")) {
+        $("#burger").addEventListener("click", () => { $("#sidebar").classList.toggle("open"); });
+      }
+
+      // Connection button in topbar
+      if ($("#btnConn")) {
+        $("#btnConn").addEventListener("click", () => {
+          showLogin();
+          $("#cfgBox").hidden = false;
+        });
+      }
+
+      // Config button
+      if ($("#cfgBox")) {
+        $("#toggleCfg").addEventListener("click", () => { $("#cfgBox").hidden = !$("#cfgBox").hidden; });
+      }
+
+      // Logout button
+      if ($("#btnLogout")) {
+        $("#btnLogout").addEventListener("click", () => {
+          localStorage.removeItem(LS_SESSION);
+          localStorage.removeItem("user_data");
+          USER = null;
+          window.location.reload();
+        });
+      }
+
+      // Test connection
+      $("#btnTest").addEventListener("click", async () => {
+        const prevUrl = API_URL_val, prevSheet = SHEET_ID_val;
+        const u = $("#cfgUrl").value.trim();
+        const s = $("#cfgSheetId").value.trim();
+        if (u) API_URL_val = u;
+        if (s) SHEET_ID_val = s;
+        try {
+          await api(ACTIONS.getSites);
+          toast("Conexión exitosa ✓", "ok");
+        } catch (e) {
+          toast("Error: " + e.message, "err");
+        } finally {
+          API_URL_val = prevUrl;
+          SHEET_ID_val = prevSheet;
+        }
+      });
+
+      // Restablecer configuración (vuelve a los valores de config.js)
+      if ($("#btnResetCfg")) {
+        $("#btnResetCfg").addEventListener("click", () => {
+          localStorage.removeItem(LS_URL);
+          localStorage.removeItem(LS_SHEET_ID);
+          localStorage.removeItem(LS_DRIVE_FOLDER);
+          toast("Restablecido a los valores por defecto", "ok");
+          setTimeout(() => window.location.reload(), 600);
+        });
+      }
+
+      // Save Config
+      $("#btnSaveUrl").addEventListener("click", () => {
+        const url = $("#cfgUrl").value.trim();
+        const sheet = $("#cfgSheetId").value.trim();
+        const folder = $("#cfgDriveFolderId") ? $("#cfgDriveFolderId").value.trim() : "";
+
+        if (url && !url.includes("http")) {
+          toast("La URL de Apps Script debe comenzar con https://", "err");
+          return;
+        }
+
+        // Si el campo está vacío, se elimina el valor guardado y se usa el de config.js
+        if (url) {
+          API_URL_val = url;
+          localStorage.setItem(LS_URL, url);
+        } else {
+          localStorage.removeItem(LS_URL);
+          API_URL_val = APP_CFG.apiUrl || "";
+        }
+
+        if (sheet) {
+          SHEET_ID_val = sheet;
+          localStorage.setItem(LS_SHEET_ID, sheet);
+        } else {
+          localStorage.removeItem(LS_SHEET_ID);
+          SHEET_ID_val = APP_CFG.sheetId || "";
+        }
+
+        if (folder) {
+          DRIVE_FOLDER_val = folder;
+          localStorage.setItem(LS_DRIVE_FOLDER, folder);
+        } else {
+          localStorage.removeItem(LS_DRIVE_FOLDER);
+          DRIVE_FOLDER_val = APP_CFG.driveFolderId || "";
+        }
+
+        toast("Configuración guardada para este dispositivo", "ok");
+        $("#cfgBox").hidden = true;
+      });
+    });
+
+  </script>
+</body>
+
+</html>
