@@ -628,6 +628,11 @@
         }
       }
 
+      /* Fondo para cerrar el menú al tocar fuera (solo móvil) */
+      .menu-backdrop {
+        display:none; position:fixed; inset:0; background:rgba(15, 23, 42, .38); z-index:35
+      }
+
       @media(min-width:821px) {
         .shell.menu-hidden .sidebar {
           transform:translateX(-100%)
@@ -645,6 +650,10 @@
 
         .sidebar.open {
           transform:translateX(0); box-shadow:0 0 40px rgba(15, 23, 42, .25)
+        }
+
+        .sidebar.open ~ .menu-backdrop {
+          display:block
         }
 
         .main {
@@ -1081,13 +1090,14 @@
     </aside>
     <div class="main">
       <div class="topbar">
-        <button class="burger" id="burger" type="button" title="Mostrar u ocultar menú" aria-label="Mostrar u ocultar menú">☰</button>
+        <button class="burger" id="burger" type="button" title="Mostrar u ocultar menú" aria-label="Mostrar u ocultar menú" aria-expanded="true">☰</button>
         <h2 id="topTitle">Panel</h2>
         <div class="userchip" style="text-align:right"><b id="userName"></b><span id="userRole"></span></div>
         <button class="btn ghost sm" id="btnConn" type="button" hidden>Conexión</button>
       </div>
       <div class="content" id="content"></div>
     </div>
+    <div class="menu-backdrop" id="menuBackdrop" aria-hidden="true"></div>
   </div>
 
   <div class="toasts" id="toasts"></div>
@@ -1290,11 +1300,25 @@
       const first = NAV.find(n => n.roles.indexOf(role) > -1);
       return first ? first.view : "checklist";
     }
+    function syncMenuButton() {
+      const b = $("#burger");
+      if (!b) return;
+      const mobile = window.matchMedia("(max-width:820px)").matches;
+      const visible = mobile
+        ? $("#sidebar").classList.contains("open")
+        : !$("#app").classList.contains("menu-hidden");
+      b.textContent = visible ? (mobile ? "✕" : "«") : "☰";
+      b.title = visible ? "Ocultar menú" : "Mostrar menú";
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-expanded", visible ? "true" : "false");
+    }
+
     function showApp() {
       $("#loginView").style.display = "none";
       $("#app").style.display = "flex";
       // Restaura si el menú quedó oculto en este equipo
       $("#app").classList.toggle("menu-hidden", localStorage.getItem(LS_MENU_HIDDEN) === "1");
+      syncMenuButton();
       $("#userName").textContent = USER.nombre || USER.usuario || "Usuario";
       $("#userRole").textContent = USER.rol || "";
       $("#sideRole").textContent = USER.nombre || USER.usuario || "";
@@ -1344,6 +1368,7 @@
       const item = NAV.find(n => n.view === view);
       $("#topTitle").textContent = item ? item.label : "";
       $("#sidebar").classList.remove("open");
+      syncMenuButton();
       renderView();
     }
 
@@ -2676,8 +2701,28 @@
             const hidden = $("#app").classList.toggle("menu-hidden");
             localStorage.setItem(LS_MENU_HIDDEN, hidden ? "1" : "0");
           }
+          syncMenuButton();
         });
       }
+
+      // Tocar/clic fuera del menú (fondo) lo cierra en móvil
+      if ($("#menuBackdrop")) {
+        $("#menuBackdrop").addEventListener("click", () => {
+          $("#sidebar").classList.remove("open");
+          syncMenuButton();
+        });
+      }
+
+      // Tecla Escape también cierra el menú móvil
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && $("#sidebar") && $("#sidebar").classList.contains("open")) {
+          $("#sidebar").classList.remove("open");
+          syncMenuButton();
+        }
+      });
+
+      window.addEventListener("resize", syncMenuButton);
+      syncMenuButton();
 
       // Connection button in topbar
       if ($("#btnConn")) {
