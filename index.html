@@ -1509,7 +1509,10 @@
         '<div class="modal-box">' +
           '<div class="modal-head">' +
             '<div><h2 style="font-size:17px">Reporte del Sitio: ' + esc(rep.id) + '</h2><div style="font-size:12px;color:var(--mut)">' + esc(rep.estructura) + ' · ' + esc(rep.cimentacion) + ' · Supervisor: ' + esc(rep.supervisor) + '</div></div>' +
-            '<button class="btn ghost sm" id="closeRepModal" type="button">Cerrar</button>' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
+              '<button class="btn ghost sm" id="btnReviews" type="button">Revisiones</button>' +
+              '<button class="btn ghost sm" id="closeRepModal" type="button">Cerrar</button>' +
+            '</div>' +
           '</div>' +
           '<div class="modal-body">' +
             '<div class="controls" style="margin-bottom:0">' +
@@ -1550,6 +1553,8 @@
       $("#closeRepModal").addEventListener("click", closeModal);
       backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
 
+      $("#btnReviews").addEventListener("click", () => openReviewsHistory(rep));
+
       $("#btnSaveRevModal").addEventListener("click", () => {
         const estado = $("#revStatusIn").value;
         const observaciones = $("#revObsIn").value.trim();
@@ -1569,6 +1574,79 @@
           setLoading(false);
           toast("Error guardando revisión: " + err.message, "err");
         });
+      });
+    }
+
+    // Historial de dictámenes (hoja Review_Jefe) para un sitio
+    function openReviewsHistory(rep) {
+      const overlay = document.createElement("div");
+      overlay.className = "modal-backdrop";
+      overlay.style.zIndex = "300";
+      overlay.innerHTML =
+        '<div class="modal-box" style="max-width:720px">' +
+          '<div class="modal-head">' +
+            '<div><h2 style="font-size:16px">Revisiones del Sitio: ' + esc(rep.id) + '</h2>' +
+              '<div style="font-size:12px;color:var(--mut)">Historial de dictámenes registrados</div></div>' +
+            '<button class="btn ghost sm" id="closeRevHist" type="button">Cerrar</button>' +
+          '</div>' +
+          '<div class="modal-body" id="revHistBody">' +
+            '<div class="hint">Cargando revisiones...</div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(overlay);
+
+      const close = () => overlay.remove();
+      overlay.querySelector("#closeRevHist").addEventListener("click", close);
+      overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+
+      const body = overlay.querySelector("#revHistBody");
+
+      const paint = items => {
+        if (!items.length) {
+          body.innerHTML = '<div class="hint" style="text-align:center">Este sitio todavía no tiene dictámenes registrados.</div>';
+          return;
+        }
+        // La hoja guarda en orden cronológico: se muestra el más reciente primero
+        body.innerHTML = items.slice().reverse().map((rv, idx) => {
+          const st = String(rv.estado || "pendiente").toLowerCase();
+          const cls = st === "aprobado" ? "ok" : st === "rechazado" ? "err" : "warn";
+          const fotos = (rv.num_fotos === null || rv.num_fotos === undefined || rv.num_fotos === "") ? "-" : rv.num_fotos;
+          return '<div class="rep-sec" style="margin-bottom:10px">' +
+            '<div class="rep-sec-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+              '<span>' + (idx === 0 ? '<b>Último</b> · ' : '') + esc(fmtDate(rv.fecha)) + ' · ' + esc(rv.usuario || "-") + '</span>' +
+              '<span class="badge ' + cls + '">' + esc(st) + '</span>' +
+            '</div>' +
+            '<div style="padding:10px 14px;font-size:13px">' +
+              '<div style="color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.03em">Observaciones</div>' +
+              '<div>' + (rv.observaciones ? esc(rv.observaciones) : '<span style="color:var(--mut)">Sin observaciones</span>') + '</div>' +
+              '<div style="color:var(--mut);font-size:12px;margin-top:8px">Fotos al momento del dictamen: <b style="color:var(--tx)">' + esc(fotos) + '</b></div>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      };
+
+      const lastOnly = [{
+        fecha: rep.reviewFecha,
+        usuario: rep.reviewUsuario,
+        num_fotos: null,
+        estado: rep.estado,
+        observaciones: rep.observaciones
+      }];
+
+      setLoading(true);
+      api(ACTIONS.getReview, { siteId: rep.id }).then(r => {
+        setLoading(false);
+        let items = (r && r.items) ? r.items : [];
+        if (!items.length && rep.reviewFecha) items = lastOnly; // respaldo si el backend no trae historial
+        paint(items);
+      }).catch(e => {
+        setLoading(false);
+        if (rep.reviewFecha) {
+          paint(lastOnly);
+          toast("Historial incompleto: " + e.message, "err");
+        } else {
+          body.innerHTML = '<div class="hint">No se pudo cargar el historial: ' + esc(e.message) + '</div>';
+        }
       });
     }
 
