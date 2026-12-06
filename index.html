@@ -315,6 +315,10 @@
         font-size:20px
       }
 
+      .page-head h1::before {
+        content:""; display:inline-block; width:4px; height:16px; margin-right:9px; vertical-align:-2px; border-radius:2px; background:var(--red)
+      }
+
       .page-head p {
         margin:4px 0 0; color:var(--mut); font-size:13px
       }
@@ -332,11 +336,11 @@
       }
 
       .card {
-        background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:var(--shadow)
+        background:var(--side2); border:1px solid var(--line); border-top:3px solid var(--red); border-radius:12px; padding:20px; box-shadow:var(--shadow)
       }
 
       .checklist-card {
-        background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:var(--shadow)
+        background:var(--side2); border:1px solid var(--line); border-top:3px solid var(--red); border-radius:12px; padding:20px; box-shadow:var(--shadow)
       }
 
       .checklist-section {
@@ -394,13 +398,16 @@
       .rep-row:last-child { border-bottom:none }
 
       .rep-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:14px }
-      .rep-card { background:var(--side2); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:12px; box-shadow:var(--shadow) }
+      .rep-card { background:var(--side2); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:12px; box-shadow:var(--shadow) }
+.rep-card.ok { border-left-color:var(--ok) }
+.rep-card.warn { border-left-color:var(--warn) }
+.rep-card.err { border-left-color:var(--red); background:linear-gradient(180deg,#fff1f1,var(--side2) 55%) }
       .rep-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px }
       .rep-card-id { font-size:16px; font-weight:700; color:var(--tx); word-break:break-word }
       .rep-card-date { font-size:12px; color:var(--mut); margin-top:2px }
       .rep-card-meta { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12.5px; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 12px }
       .rep-card-meta span { display:block; font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.03em }
-      .rep-card-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:auto; padding-top:4px }
+      .rep-card-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:auto; padding-top:10px; border-top:1px dashed var(--red-line) }
 
       .empty {
         text-align:center; padding:24px; color:var(--mut)
@@ -1495,7 +1502,7 @@
       grid.innerHTML = filtered.map(it => {
         const status = (it.estado || "pendiente").toLowerCase();
         const statusClass = status === "aprobado" ? "ok" : status === "rechazado" ? "err" : "warn";
-        return '<div class="rep-card">' +
+        return '<div class="rep-card ' + statusClass + '">' +
           '<div class="rep-card-head">' +
             '<div><div class="rep-card-id">' + esc(it.id) + '</div><div class="rep-card-date">Fecha: ' + esc(fmtDate(it.fecha)) + '</div></div>' +
             '<span class="badge ' + statusClass + '">' + esc(status) + '</span>' +
