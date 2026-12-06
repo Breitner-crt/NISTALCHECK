@@ -19,9 +19,17 @@ El archivo debe tener **4 hojas** con estos nombres exactos y estos encabezados 
 - El login es **solo con el nombre de usuario** (sin contraseña).
 
 ### Hoja `Sitios`
-| A | B | C | D | E | F | G |
-|---|---|---|---|---|---|---|
-| id | fecha | supervisor | cuadrilla | cimentacion | estructura | lugar |
+| A | B | C | D | E | F | G | H |
+|---|---|---|---|---|---|---|---|
+| id | fecha | supervisor | cuadrilla | cimentacion | estructura | lugar | usuario |
+
+- `usuario` (columna **H**) guarda **quién creó el sitio**. Es la base de los permisos:
+  cada operador solo ve y administra sus propios sitios.
+- La aplicación la llena automáticamente. Si agregas filas a mano, puedes dejarla vacía:
+  el sitio se considerará "sin dueño" y seguirá visible hasta que alguien lo trabaje
+  (al guardar su checklist, ese usuario queda registrado como dueño).
+- Para los sitios creados **antes** de esta versión, el dueño se deduce del usuario
+  que aparece en la hoja `Checklist`.
 
 ### Hoja `Checklist`
 | A | B | C | D |
@@ -117,6 +125,9 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 ## 4. Módulos según el rol
 
 ### `user` (operador de campo)
+- **Solo ve sus propios sitios**: los que él creó (columna H de `Sitios`) o, en sitios
+  antiguos, los que él trabajó en el `Checklist`.
+- No puede editar, eliminar ni guardar checklist de sitios de otro operador.
 - **Sitios**: crear, editar y eliminar sitios (ID, fecha, lugar, supervisor, cuadrilla,
   tipo de cimentación y tipo de estructura).
 - **Levantamiento**: selecciona un sitio y completa el checklist del PDF:
@@ -137,6 +148,7 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   - Barra de avance global y contador por sección.
 
 ### `admin` / `boss` (jefe)
+- **Ven todos los sitios**, sin importar quién los creó.
 - **Reporte de Sitios**: tarjetas con todos los sitios, búsqueda y filtro por estado,
   estadísticas (total, con levantamiento, aprobados, pendientes).
 - **Ver Reporte**: detalle del levantamiento, enlaces a las fotos en Drive y
@@ -159,7 +171,7 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 |---|---|
 | `Failed to fetch` / CORS | Verifica que el despliegue tenga acceso **Cualquier persona** y que uses la URL `/exec`. |
 | "Respuesta no-JSON del servidor" | Crea una **Nueva versión** del despliegue tras editar `Code.gs`; o falta autorizar Drive. |
-| No aparecen los sitios | Revisa que la hoja `Sitios` tenga los 7 encabezados indicados. |
+| No aparecen los sitios | Revisa que la hoja `Sitios` tenga los 7 encabezados obligatorios (A–G) y, si usas permisos, la columna H `usuario`. |
 | No puedo iniciar sesión | El usuario debe existir en la columna A de `Usuarios` (no el encabezado). |
 | Las fotos no suben | Ejecuta `autorizarDrive()` desde el editor de Apps Script y acepta permisos. |
 | El menú aparece vacío | El rol del usuario debe ser `user`, `admin` o `boss`. |

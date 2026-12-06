@@ -1518,6 +1518,9 @@
             '<div class="controls" style="margin-bottom:0">' +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último levantamiento</span><div><b>' + esc(rep.supervisor || rep.checklistUsuario || "-") + '</b> (' + esc(fmtDate(rep.checklistFecha)) + ')</div></div>' +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Lugar del sitio</span><div><b>' + esc(rep.lugar || "-") + '</b></div></div>' +
+              (rep.usuario
+                ? '<div style="flex:1;min-width:150px"><span style="color:var(--mut);font-size:12px">Registrado por</span><div><b>' + esc(rep.usuario) + '</b></div></div>'
+                : '') +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último dictamen</span><div>' +
                 (rep.reviewFecha
                   ? '<b>' + esc(rep.reviewUsuario || "-") + '</b> (' + esc(fmtDate(rep.reviewFecha)) + ')'
@@ -1704,7 +1707,8 @@
           supervisor:  $("#siteSupIn").value.trim(),
           cuadrilla:   $("#siteCrewIn").value.trim(),
           cimentacion: $("#siteFoundIn").value.trim(),
-          estructura:  $("#siteStructIn").value.trim()
+          estructura:  $("#siteStructIn").value.trim(),
+          usuario:     (USER && USER.usuario) ? USER.usuario : ""
         };
         setLoading(true);
         api(ACTIONS.saveSite, siteData).then(() => {

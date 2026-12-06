@@ -30,15 +30,15 @@ function doPost(e) {
 
     switch(action) {
       case "login": return loginUser(user, sheetId, payload);
-      case "get_sites": return getSites(getSpreadsheet(sheetId));
+      case "get_sites": return getSites(getSpreadsheet(sheetId), user, sheetId);
       case "save_site": return saveSite(getSpreadsheet(sheetId), payload);
-      case "update_site": return updateSite(getSpreadsheet(sheetId), payload);
-      case "delete_site": return deleteSite(getSpreadsheet(sheetId), payload);
-      case "get_checklist": return getChecklist(getSpreadsheet(sheetId), payload.siteId);
-      case "save_checklist": return saveChecklist(getSpreadsheet(sheetId), payload);
-      case "get_review": return getReview(getSpreadsheet(sheetId), payload.siteId);
-      case "get_all_reports": return getAllReports(getSpreadsheet(sheetId));
-      case "save_review": return saveReview(getSpreadsheet(sheetId), payload);
+      case "update_site": return updateSiteSecure(getSpreadsheet(sheetId), payload, user, sheetId);
+      case "delete_site": return deleteSiteSecure(getSpreadsheet(sheetId), payload, user, sheetId);
+      case "get_checklist": return getChecklistSecure(getSpreadsheet(sheetId), payload, user, sheetId);
+      case "save_checklist": return saveChecklistSecure(getSpreadsheet(sheetId), payload, user, sheetId);
+      case "get_review": return getReviewSecure(getSpreadsheet(sheetId), payload, user, sheetId);
+      case "get_all_reports": return getAllReports(getSpreadsheet(sheetId), user, sheetId);
+      case "save_review": return saveReviewSecure(getSpreadsheet(sheetId), payload, user, sheetId);
       case "upload_photo": return uploadPhoto(payload);
       default: return createCorsResponse({error: "Acción desconocida: " + action});
     }
@@ -90,6 +90,124 @@ function findUserInList(users, target) {
   return null;
 }
 
+// ============ PERMISOS POR ROL ============
+// admin y boss ven y administran todo. Los usuarios normales solo sus sitios.
+
+function getRoleOfUser(sheetId, username) {
+  var needle = String(username || "").trim().toLowerCase();
+  if (!needle) return "";
+
+  var roleKey = "role_" + sheetId + "_" + needle;
+  try {
+    var hit = CacheService.getScriptCache().get(roleKey);
+    if (hit !== null && hit !== undefined) return hit;
+  } catch (ignore) {}
+
+  var role = "";
+  try {
+    var cached = CacheService.getScriptCache().get("users_" + sheetId);
+    var users = cached ? JSON.parse(cached) : loadUsersList(sheetId).users;
+    var u = findUserInList(users, needle);
+    if (u) role = String(u.rol || "").trim().toLowerCase();
+  } catch (e) {
+    role = "";
+  }
+
+  // Se cachea solo cuando se encontró, para que un usuario nuevo tome efecto de inmediato
+  if (role) {
+    try { CacheService.getScriptCache().put(roleKey, role, 600); } catch (ignore) {}
+  }
+  return role;
+}
+
+function isPrivilegedRole(role) {
+  role = String(role || "").trim().toLowerCase();
+  // Se aceptan variantes: admin/administrador, boss/jefe
+  return role.indexOf("admin") === 0 || role.indexOf("boss") === 0 || role.indexOf("jefe") === 0;
+}
+
+// Dueño de cada sitio: columna H de "Sitios" (creador). Para filas antiguas,
+// se usa el usuario que guardó el checklist.
+function buildSiteOwners(ss, sitesData) {
+  var owners = {};
+  var chkSheet = ss.getSheetByName("Checklist");
+  if (chkSheet) {
+    var chkLast = chkSheet.getLastRow();
+    if (chkLast >= 2) {
+      // Solo siteId y usuario (evita leer el JSON enorme de fotos)
+      var chk = chkSheet.getRange(2, 1, chkLast - 1, 3).getValues();
+      for (var i = 0; i < chk.length; i++) {
+        var sid = String(chk[i][0] || "").trim();
+        if (!sid) continue;
+        var chkUser = String(chk[i][2] || "").trim();
+        if (chkUser && !owners[sid]) owners[sid] = chkUser;
+      }
+    }
+  }
+  for (var k = 1; k < sitesData.length; k++) {
+    var id = String(sitesData[k][0] || "").trim();
+    if (!id) continue;
+    var own = String(sitesData[k][7] || "").trim();
+    if (own) owners[id] = own;
+  }
+  return owners;
+}
+
+// Devuelve una respuesta de error si el usuario no puede tocar el sitio, o null si sí puede.
+function siteAccessError(ss, siteId, user, sheetId) {
+  if (isPrivilegedRole(getRoleOfUser(sheetId, user))) return null;
+
+  var sheet = ss.getSheetByName("Sitios");
+  if (!sheet) return null;
+  var data = sheet.getDataRange().getValues();
+  var target = String(siteId || "").trim();
+
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() !== target) continue;
+    var owners = buildSiteOwners(ss, data);
+    var owner = String(owners[target] || "").trim();
+    if (!owner) return null; // sitio antiguo sin dueño: se permite
+    if (owner.toLowerCase() !== String(user || "").trim().toLowerCase()) {
+      return createCorsResponse({error: "No tienes permiso sobre este sitio."});
+    }
+    return null;
+  }
+  return null; // no existe: que la función original responda
+}
+
+function updateSiteSecure(ss, payload, user, sheetId) {
+  var err = siteAccessError(ss, payload.id, user, sheetId);
+  return err ? err : updateSite(ss, payload);
+}
+
+function deleteSiteSecure(ss, payload, user, sheetId) {
+  var err = siteAccessError(ss, payload.id, user, sheetId);
+  return err ? err : deleteSite(ss, payload);
+}
+
+function saveChecklistSecure(ss, payload, user, sheetId) {
+  var err = siteAccessError(ss, payload.siteId, user, sheetId);
+  return err ? err : saveChecklist(ss, payload);
+}
+
+function getChecklistSecure(ss, payload, user, sheetId) {
+  var err = siteAccessError(ss, payload.siteId, user, sheetId);
+  return err ? err : getChecklist(ss, payload.siteId);
+}
+
+function getReviewSecure(ss, payload, user, sheetId) {
+  var err = siteAccessError(ss, payload.siteId, user, sheetId);
+  return err ? err : getReview(ss, payload.siteId);
+}
+
+// Solo admin/boss pueden dictaminar
+function saveReviewSecure(ss, payload, user, sheetId) {
+  if (!isPrivilegedRole(getRoleOfUser(sheetId, user))) {
+    return createCorsResponse({error: "Solo un jefe (admin/boss) puede dictaminar."});
+  }
+  return saveReview(ss, payload);
+}
+
 function loginUser(user, sheetId, payload) {
   var found = null;
   var ss = null;
@@ -118,42 +236,54 @@ function loginUser(user, sheetId, payload) {
     try {
       if (!ss) ss = getSpreadsheet(sheetId);
       var role = String(found.rol || "").toLowerCase();
-      if (role === "admin" || role === "boss") {
+      if (isPrivilegedRole(role)) {
         res.initialReports = buildAllReports(ss);
       } else if (role === "user") {
-        res.initialSites = buildSites(ss);
+        res.initialSites = buildSites(ss, found.usuario);
       }
     } catch (ignore) {}
   }
   return createCorsResponse(res);
 }
 
-function buildSites(ss) {
+function buildSites(ss, onlyUser) {
   var sheet = ss.getSheetByName("Sitios");
   if (!sheet) throw new Error("No existe la hoja 'Sitios'");
   var data = sheet.getDataRange().getValues();
+  var owners = buildSiteOwners(ss, data);
+  var filterUser = onlyUser ? String(onlyUser).trim().toLowerCase() : "";
   var sites = [];
   for (var i = 1; i < data.length; i++) {
     var id = String(data[i][0] || "").trim();
     if (!id) continue; // ignorar filas vacías
+    var owner = String(owners[id] || "").trim();
+    // Los sitios sin dueño (filas antiguas) se mantienen visibles para no perder acceso
+    if (filterUser && owner && owner.toLowerCase() !== filterUser) continue;
     sites.push({
       id: id, fecha: data[i][1], supervisor: data[i][2],
       cuadrilla: data[i][3], cimentacion: data[i][4], estructura: data[i][5],
-      lugar: data[i][6] || ""
+      lugar: data[i][6] || "", usuario: owner
     });
   }
   return sites;
 }
 
-function getSites(ss) {
-  return createCorsResponse({success: true, sites: buildSites(ss)});
+function getSites(ss, user, sheetId) {
+  var needle = String(user || "").trim();
+  // Sin usuario identificado no se devuelve ningún sitio
+  if (!needle) return createCorsResponse({success: true, sites: []});
+  var onlyUser = isPrivilegedRole(getRoleOfUser(sheetId, needle)) ? null : needle;
+  return createCorsResponse({success: true, sites: buildSites(ss, onlyUser)});
 }
 
 function saveSite(ss, payload) {
   var sheet = ss.getSheetByName("Sitios");
   if (!sheet) return createCorsResponse({error: "No existe la hoja 'Sitios'"});
-  // Columnas: ID(0), Fecha(1), Supervisor(2), Cuadrilla(3), Cimentacion(4), Estructura(5), Lugar(6)
-  sheet.appendRow([payload.id, payload.fecha, payload.supervisor, payload.cuadrilla, payload.cimentacion, payload.estructura, payload.lugar || ""]);
+  // Columnas: ID(0), Fecha(1), Supervisor(2), Cuadrilla(3), Cimentacion(4), Estructura(5), Lugar(6), Usuario creador(7)
+  sheet.appendRow([
+    payload.id, payload.fecha, payload.supervisor, payload.cuadrilla,
+    payload.cimentacion, payload.estructura, payload.lugar || "", payload.usuario || ""
+  ]);
   return createCorsResponse({success: true});
 }
 
@@ -209,6 +339,24 @@ function saveChecklist(ss, payload) {
     // Agregar nueva fila si no existe
     sheet.appendRow(newRow);
   }
+
+  // Si el sitio es antiguo y no tiene creador registrado, lo adopta quien lo trabaja
+  try {
+    if (payload.siteId && payload.usuario) {
+      var siteSheet = ss.getSheetByName("Sitios");
+      if (siteSheet) {
+        var siteData = siteSheet.getDataRange().getValues();
+        for (var s = 1; s < siteData.length; s++) {
+          if (String(siteData[s][0]).trim() === String(payload.siteId).trim()) {
+            if (!String(siteData[s][7] || "").trim()) {
+              siteSheet.getRange(s + 1, 8).setValue(payload.usuario);
+            }
+            break;
+          }
+        }
+      }
+    }
+  } catch (ignore) {}
 
   return createCorsResponse({success: true});
 }
@@ -286,6 +434,7 @@ function buildAllReports(ss) {
     var rev = revMap[id] || null;
     reports.push({
       id: id,
+      usuario: String(sitesData[k][7] || "").trim() || (chk ? String(chk.usuario || "").trim() : ""),
       fecha: sitesData[k][1],
       supervisor: sitesData[k][2],
       cuadrilla: sitesData[k][3],
@@ -304,8 +453,19 @@ function buildAllReports(ss) {
   return reports;
 }
 
-function getAllReports(ss) {
-  return createCorsResponse({success: true, reports: buildAllReports(ss)});
+function getAllReports(ss, user, sheetId) {
+  var reports = buildAllReports(ss);
+  var needle = String(user || "").trim();
+  if (!needle) return createCorsResponse({success: true, reports: []});
+  // Los usuarios normales solo reciben los reportes de sus propios sitios
+  if (!isPrivilegedRole(getRoleOfUser(sheetId, needle))) {
+    var key = needle.toLowerCase();
+    reports = reports.filter(function (r) {
+      var own = String(r.usuario || "").trim().toLowerCase();
+      return !own || own === key;
+    });
+  }
+  return createCorsResponse({success: true, reports: reports});
 }
 
 function saveReview(ss, payload) {
