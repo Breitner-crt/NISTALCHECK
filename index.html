@@ -1302,14 +1302,47 @@
     }
 
     // Formato uniforme de fechas en toda la app: dd/mm/aaaa
+    // - Fechas sin hora ("2026-11-26") se usan tal cual.
+    // - Fechas con hora (ISO con "T", creadas con new Date()) se convierten a
+    //   la hora de Guatemala, para que un guardado el día 28 a las 19:22
+    //   (que en UTC es el 29 a la 01:22) siga mostrando 28.
     function fmtDate(d) {
       if (!d) return "-";
       const s = String(d).trim();
-      // ISO / yyyy-mm-dd (se corta el texto para evitar desfases de zona horaria)
-      const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (m) {
-        return String(m[3]).padStart(2, "0") + "/" + String(m[2]).padStart(2, "0") + "/" + m[1];
+
+      // Solo fecha, sin hora
+      const onlyDate = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (onlyDate) {
+        return String(onlyDate[3]).padStart(2, "0") + "/" + String(onlyDate[2]).padStart(2, "0") + "/" + onlyDate[1];
       }
+
+      // Fecha guardada como medianoche UTC (celda de tipo fecha en una hoja en UTC):
+      // representa un día concreto, no un instante, así que se usa la fecha literal.
+      if (/^\d{4}-\d{2}-\d{2}T00:00:00(\.000)?Z$/.test(s)) {
+        const p = s.slice(0, 10).split("-");
+        return p[2] + "/" + p[1] + "/" + p[0];
+      }
+
+      // Fecha con hora (timestamp)
+      if (/^\d{4}-\d{1,2}-\d{1,2}[T ]\d{1,2}:\d{2}/.test(s)) {
+        const dt = new Date(s);
+        if (!isNaN(dt.getTime())) {
+          try {
+            const parts = new Intl.DateTimeFormat("es-GT", {
+              timeZone: "America/Guatemala",
+              day: "2-digit", month: "2-digit", year: "numeric"
+            }).formatToParts(dt);
+            const val = t => (parts.find(p => p.type === t) || {}).value || "";
+            const out = val("day") + "/" + val("month") + "/" + val("year");
+            if (out !== "//") return out;
+          } catch (e) {
+            // Navegador sin Intl: se usa la hora local del dispositivo
+          }
+          return String(dt.getDate()).padStart(2, "0") + "/" +
+                 String(dt.getMonth() + 1).padStart(2, "0") + "/" + dt.getFullYear();
+        }
+      }
+
       // Ya viene formateada (dd/mm/aaaa u otra): se deja tal cual
       return s.length >= 10 ? s.slice(0, 10) : s;
     }
