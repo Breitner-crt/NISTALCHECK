@@ -1515,6 +1515,11 @@
             '<div class="controls" style="margin-bottom:0">' +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último levantamiento</span><div><b>' + esc(rep.supervisor || rep.checklistUsuario || "-") + '</b> (' + esc(fmtDate(rep.checklistFecha)) + ')</div></div>' +
               '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Lugar del sitio</span><div><b>' + esc(rep.lugar || "-") + '</b></div></div>' +
+              '<div style="flex:1;min-width:180px"><span style="color:var(--mut);font-size:12px">Último dictamen</span><div>' +
+                (rep.reviewFecha
+                  ? '<b>' + esc(rep.reviewUsuario || "-") + '</b> (' + esc(fmtDate(rep.reviewFecha)) + ')'
+                  : '<b>-</b> <span style="color:var(--mut)">(sin dictamen)</span>') +
+              '</div></div>' +
             '</div>' +
             sectionsHtml +
             '<details class="chk-acc" style="margin-bottom:0" open>' +
