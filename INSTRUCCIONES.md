@@ -154,6 +154,18 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 - **Ver Reporte**: detalle del levantamiento, enlaces a las fotos en Drive y
   **dictamen** (Pendiente / Aprobado / Rechazado) con observaciones.
 
+### Reporte PDF (ambos roles)
+- En **Sitios** (`user`) y en **Reporte de Sitios** (`admin` / `boss`) hay un botón
+  **🖨️ PDF**. Abre el diálogo del navegador; elige **Guardar como PDF** en A4.
+- Incluye datos del sitio, resumen, checklist y dictamen.
+- Al final se agrega un **Anexo Fotográfico** agrupado por sección e ítem:
+  - **3 fotos:** ~58 × 43 mm cada una.
+  - **2 fotos:** ~89 × 67 mm cada una.
+  - **1 foto:** hasta 100 × 75 mm.
+  - Se respeta la proporción original (sin recortes).
+- Para que las miniaturas se impriman, la carpeta de Drive debe estar compartida como
+  **"Cualquiera con el enlace"**. Si no, se mostrará "Foto no disponible".
+
 ---
 
 ## 5. Rendimiento y fotografías

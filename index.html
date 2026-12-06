@@ -772,6 +772,81 @@
           gap:12px
         }
 
+        /* Anexo fotográfico */
+        .print-doc .print-photo-block {
+          break-inside:avoid;
+          page-break-inside:avoid;
+          margin:0 0 10px;
+          padding:0 0 8px;
+          border-bottom:1px dashed #d7e1ee
+        }
+
+        .print-doc .print-photo-block:last-child {
+          border-bottom:none;
+          margin-bottom:0
+        }
+
+        .print-doc .print-photo-title {
+          font-size:9.5pt;
+          margin-bottom:2px
+        }
+
+        .print-doc .print-photo-state {
+          color:#555;
+          font-weight:400;
+          font-size:8.5pt;
+          margin-left:6px
+        }
+
+        .print-doc .print-photo-obs {
+          font-size:8.5pt;
+          color:#555;
+          margin-bottom:4px
+        }
+
+        .print-doc .print-photo-grid {
+          display:flex;
+          flex-wrap:wrap;
+          gap:4mm
+        }
+
+        .print-doc .print-photo {
+          margin:0;
+          flex:0 0 calc((100% - 8mm) / 3);
+          max-width:calc((100% - 8mm) / 3);
+          border:1px solid #b9c8dd;
+          border-radius:4px;
+          overflow:hidden;
+          background:#f8fafc
+        }
+
+        .print-doc .print-photo-grid.n2 .print-photo {
+          flex-basis:calc((100% - 4mm) / 2);
+          max-width:calc((100% - 4mm) / 2)
+        }
+
+        .print-doc .print-photo-grid.n1 .print-photo {
+          flex-basis:55%;
+          max-width:55%
+        }
+
+        .print-doc .print-photo img {
+          display:block;
+          width:100%;
+          height:auto;
+          max-height:80mm;
+          object-fit:contain;
+          background:#f8fafc
+        }
+
+        .print-doc .print-photo figcaption {
+          font-size:7.5pt;
+          color:#555;
+          padding:2px 4px;
+          border-top:1px solid #e2e8f0;
+          text-align:center
+        }
+
         .print-doc .print-empty {
           font-size:9.5pt;
           color:#555;
@@ -908,6 +983,17 @@
     function setLoading(on) { $("#loading").hidden = !on; }
     function isValidPhotoUrl(u) {
       return typeof u === "string" && /^https?:\/\/\S+/i.test(u.trim());
+    }
+
+    // Convierte el enlace de Drive (archivo/vista) en una miniatura imprimible
+    function driveThumbUrl(url, size) {
+      const s = String(url || "").trim();
+      if (!isValidPhotoUrl(s)) return "";
+      const m = s.match(/\/d\/([A-Za-z0-9_-]+)/) || s.match(/[?&]id=([A-Za-z0-9_-]+)/);
+      if (m && /(^https?:\/\/)(drive|docs)\.google\.com/i.test(s)) {
+        return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w" + (size || 1000);
+      }
+      return s;
     }
     function warmUpServer() {
       if (!API_URL_val) return;
@@ -1921,9 +2007,11 @@
       const data = rep.checklistData || {};
       let totalItems = 0, totalChecked = 0, totalPhotos = 0;
       let sectionsHtml = "";
+      let photoSectionsHtml = "";
 
       CHECKLIST_SECTIONS.forEach(sec => {
         let rows = "";
+        let photoBlocks = "";
         (sec.items || []).forEach(it => {
           const list = it.items ? it.items : [it];
           list.forEach(sub => {
@@ -1944,11 +2032,32 @@
               '<td>' + (obs ? esc(obs) : "—") + '</td>' +
               '<td class="c">' + urls.length + '</td>' +
             '</tr>';
+
+            // Anexo fotográfico: un bloque por ítem con sus fotos (máx. 3)
+            if (urls.length) {
+              photoBlocks += '<div class="print-photo-block">' +
+                '<div class="print-photo-title"><b>' + esc(sub.label) + '</b>' +
+                  '<span class="print-photo-state">' + (checked ? "✔ Cumple" : "✖ No cumple") + '</span>' +
+                '</div>' +
+                (obs ? '<div class="print-photo-obs">Obs: ' + esc(obs) + '</div>' : '') +
+                '<div class="print-photo-grid n' + urls.length + '">' +
+                  urls.map((u, i) =>
+                    '<figure class="print-photo">' +
+                      '<img src="' + esc(driveThumbUrl(u, 1000)) + '" alt="Foto ' + (i + 1) + '">' +
+                      '<figcaption>Foto ' + (i + 1) + '</figcaption>' +
+                    '</figure>'
+                  ).join("") +
+                '</div>' +
+              '</div>';
+            }
           });
         });
         if (rows) {
           sectionsHtml += '<h3>' + esc(sec.title) + '</h3>' +
             '<table><thead><tr><th>Ítem</th><th class="c">Cumple</th><th>Observación</th><th class="c">Fotos</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        }
+        if (photoBlocks) {
+          photoSectionsHtml += '<h3>' + esc(sec.title) + '</h3>' + photoBlocks;
         }
       });
 
@@ -1995,14 +2104,46 @@
           '<h2>Checklist del Levantamiento</h2>' +
           (sectionsHtml || '<div class="print-empty">Este sitio todavía no tiene ítems registrados en el levantamiento.</div>') +
           '<h2>Dictamen del Jefe</h2>' + dictamenHtml +
+          (photoSectionsHtml
+            ? '<h2>Anexo Fotográfico</h2>' +
+              '<div class="print-empty" style="margin-bottom:8px">Fotografías del levantamiento agrupadas por sección e ítem.</div>' +
+              photoSectionsHtml
+            : '') +
           '<div class="print-foot"><span>Generado: ' + esc(genDate) + '</span><span>' + esc(rep.id) + '</span></div>' +
         '</div>';
 
       const area = $("#printArea");
       if (!area) { toast("No se pudo preparar el reporte", "err"); return; }
       area.innerHTML = html;
-      // Pequeña espera para que el navegador aplique los estilos antes del diálogo
-      setTimeout(() => window.print(), 120);
+
+      // Espera a que carguen las miniaturas de Drive antes de abrir el diálogo.
+      // Si alguna falla o tarda demasiado, se imprime igualmente.
+      const imgs = Array.from(area.querySelectorAll("img"));
+      let pending = imgs.length;
+      let printed = false;
+      const openPrint = () => { if (printed) return; printed = true; window.print(); };
+      const photoDone = img => {
+        if (img.naturalWidth === 0) {
+          img.style.height = "40mm";
+          img.alt = "Foto no disponible";
+        }
+        pending--;
+        if (pending <= 0) setTimeout(openPrint, 180);
+      };
+
+      imgs.forEach(img => {
+        let settled = false;
+        const done = () => { if (settled) return; settled = true; photoDone(img); };
+        if (img.complete) done();
+        else {
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+        }
+      });
+
+      if (!imgs.length) setTimeout(openPrint, 180);
+      // Respaldo: nunca dejar al usuario esperando más de 8 segundos
+      setTimeout(openPrint, 8000);
     }
 
     function renderSites(c) {
