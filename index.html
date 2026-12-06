@@ -612,6 +612,131 @@
         .content {
           padding:16px
         }
+
+        /* Sitios registrados: tabla en PC, tarjetas en celular */
+        .sites-wrap {
+          max-height:none;
+          overflow:visible
+        }
+
+        .sites-table,
+        .sites-table tbody,
+        .sites-table tr,
+        .sites-table td {
+          display:block;
+          width:100%
+        }
+
+        .sites-table thead {
+          display:none
+        }
+
+        .sites-table tr {
+          background:var(--side2);
+          border:1px solid var(--line-strong);
+          border-left:4px solid var(--pri);
+          border-radius:12px;
+          padding:12px 14px;
+          margin-bottom:12px;
+          box-shadow:var(--shadow)
+        }
+
+        .sites-table tr:hover {
+          background:var(--side2)
+        }
+
+        .sites-table tr.site-card.ok {
+          border-left-color:var(--ok)
+        }
+
+        .sites-table tr.site-card.warn {
+          border-left-color:var(--warn)
+        }
+
+        .sites-table tr.site-card.err {
+          border-left-color:var(--red)
+        }
+
+        .sites-table td {
+          border:none;
+          padding:5px 0;
+          display:flex;
+          align-items:flex-start;
+          justify-content:space-between;
+          gap:14px;
+          font-size:13px;
+          text-align:right
+        }
+
+        .sites-table td::before {
+          content:attr(data-label);
+          flex:0 0 auto;
+          font-size:10.5px;
+          font-weight:700;
+          text-transform:uppercase;
+          letter-spacing:.04em;
+          color:var(--mut);
+          padding-top:1px
+        }
+
+        .sites-table td.sites-id {
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          border-bottom:1px solid var(--line);
+          margin-bottom:6px;
+          padding:0 0 9px;
+          text-align:left
+        }
+
+        .sites-table td.sites-id::before {
+          content:"Sitio";
+          font-size:11px
+        }
+
+        .sites-table td.sites-id b {
+          font-size:17px;
+          color:var(--pri)
+        }
+
+        .sites-table td.sites-obs {
+          display:block;
+          text-align:left
+        }
+
+        .sites-table td.sites-obs::before {
+          display:block;
+          margin-bottom:2px
+        }
+
+        .sites-table td.sites-obs > span {
+          max-width:none !important;
+          white-space:normal !important
+        }
+
+        .sites-table td.actions {
+          display:block;
+          text-align:left;
+          white-space:normal;
+          border-top:1px dashed var(--red-line);
+          margin-top:8px;
+          padding-top:10px
+        }
+
+        .sites-table td.actions::before {
+          display:block;
+          margin-bottom:6px
+        }
+
+        .sites-table td.empty {
+          display:block;
+          text-align:center;
+          color:var(--mut)
+        }
+
+        .sites-table td.empty::before {
+          display:none
+        }
       }
 
       @media(max-width:640px) {
@@ -2177,8 +2302,8 @@
         '<div class="section-title" style="margin-bottom:0">Sitios Registrados</div>' +
         '<button class="btn ghost sm" id="btnRefreshSites" type="button">🔄 Actualizar estado</button>' +
         '</div>' +
-        '<div class="table-wrap" style="margin-top:12px">' +
-        '<table>' +
+        '<div class="table-wrap sites-wrap" style="margin-top:12px">' +
+        '<table class="sites-table">' +
         '<thead><tr><th>ID</th><th>Fecha</th><th>Lugar</th><th>Supervisor</th><th>Cuadrilla</th><th>Cimentación</th><th>Estructura</th><th>Estado</th><th>Observaciones del Jefe</th><th style="text-align:right">Acciones</th></tr></thead>' +
         '<tbody id="sitesTableBody"></tbody>' +
         '</table>' +
@@ -2246,16 +2371,17 @@
           const obs = (rp && rp.observaciones) ? String(rp.observaciones) : "";
 
           const tr = document.createElement("tr");
+          tr.className = "site-card " + estadoClass;
           tr.innerHTML =
-            '<td><b>' + esc(s.id) + '</b></td>' +
-            '<td>' + esc(fmtDate(s.fecha)) + '</td>' +
-            '<td>' + esc(s.lugar || "-") + '</td>' +
-            '<td>' + esc(s.supervisor) + '</td>' +
-            '<td>' + esc(s.cuadrilla) + '</td>' +
-            '<td>' + esc(s.cimentacion) + '</td>' +
-            '<td>' + esc(s.estructura) + '</td>' +
-            '<td><span class="badge ' + estadoClass + '">' + esc(estado) + '</span></td>' +
-            '<td>' + (obs
+            '<td class="sites-id" data-label="Sitio"><b>' + esc(s.id) + '</b></td>' +
+            '<td data-label="Fecha">' + esc(fmtDate(s.fecha)) + '</td>' +
+            '<td data-label="Lugar">' + esc(s.lugar || "-") + '</td>' +
+            '<td data-label="Supervisor">' + esc(s.supervisor) + '</td>' +
+            '<td data-label="Cuadrilla">' + esc(s.cuadrilla) + '</td>' +
+            '<td data-label="Cimentación">' + esc(s.cimentacion) + '</td>' +
+            '<td data-label="Estructura">' + esc(s.estructura) + '</td>' +
+            '<td data-label="Estado"><span class="badge ' + estadoClass + '">' + esc(estado) + '</span></td>' +
+            '<td class="sites-obs" data-label="Observaciones">' + (obs
               ? '<span title="' + esc(obs) + '" style="display:block;max-width:260px;white-space:normal;word-break:break-word;font-size:12.5px;color:var(--mut)">' + esc(obs) + '</span>'
               : '<span style="color:var(--mut)">—</span>') + '</td>' +
             '<td class="actions">' +
