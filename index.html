@@ -356,6 +356,56 @@
         font-size:16px; font-weight:700; color:var(--pri); margin-bottom:12px
       }
 
+      /* Formulario "Nuevo Sitio" plegable */
+      .new-site-card {
+        padding:0; overflow:hidden
+      }
+
+      .new-site-card > summary {
+        list-style:none;
+        cursor:pointer;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        padding:16px 20px;
+        font-size:16px;
+        font-weight:700;
+        color:var(--pri);
+        background:var(--surface);
+        transition:background .15s
+      }
+
+      .new-site-card > summary::-webkit-details-marker {
+        display:none
+      }
+
+      .new-site-card > summary::marker {
+        content:""
+      }
+
+      .new-site-card > summary:hover {
+        background:var(--pri-soft)
+      }
+
+      .new-site-card[open] > summary {
+        border-bottom:1px solid var(--line)
+      }
+
+      .new-site-card .chev {
+        font-size:12px;
+        color:var(--mut);
+        transition:transform .2s
+      }
+
+      .new-site-card[open] .chev {
+        transform:rotate(180deg)
+      }
+
+      .new-site-form {
+        padding:20px
+      }
+
       .sub-section {
         background:var(--surface); border:1px solid var(--line); padding:14px; margin-bottom:12px; border-radius:10px
       }
@@ -2276,9 +2326,9 @@
         '<div class="page-head">' +
         '<div><h1>Gestión de Sitios / Obras</h1><p>Registra nuevos sitios o proyectos de cimentación</p></div>' +
         '</div>' +
-        '<div class="card" style="margin-bottom:20px">' +
-        '<div class="section-title">Nuevo Sitio</div>' +
-        '<form id="siteForm" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">' +
+        '<details class="card new-site-card" id="newSiteDetails" style="margin-bottom:20px">' +
+        '<summary><span>➕ Nuevo Sitio</span><span class="chev">▼</span></summary>' +
+        '<form id="siteForm" class="new-site-form" style="display:flex;flex-direction:column;gap:12px">' +
         '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
         '<label class="ctl" style="flex:1"><span>ID del Sitio</span><input class="in" id="siteIdIn" placeholder="Ej: SITIO-001" required></label>' +
         '<label class="ctl" style="flex:1"><span>Fecha</span><input class="in" type="date" id="siteDateIn" value="' + today() + '" required></label>' +
@@ -2294,9 +2344,12 @@
         '<label class="ctl" style="flex:1"><span>Tipo de cimentación</span><input class="in" id="siteFoundIn" placeholder="Ej: Pilotes, Zapatas..." required></label>' +
         '<label class="ctl" style="flex:1"><span>Tipo de estructura</span><input class="in" id="siteStructIn" placeholder="Ej: Mástil, Subestación..." required></label>' +
         '</div>' +
-        '<div><button class="btn primary" type="submit">Guardar Sitio</button></div>' +
-        '</form>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn primary" type="submit">Guardar Sitio</button>' +
+        '<button class="btn ghost" type="button" id="btnCancelNewSite">Cancelar</button>' +
         '</div>' +
+        '</form>' +
+        '</details>' +
         '<div class="card">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
         '<div class="section-title" style="margin-bottom:0">Sitios Registrados</div>' +
@@ -2334,12 +2387,22 @@
           toast("Sitio guardado exitosamente", "ok");
           $("#siteForm").reset();
           $("#siteDateIn").value = today();
+          if ($("#newSiteDetails")) $("#newSiteDetails").open = false;
           loadSitesTable();
         }).catch(err => {
           setLoading(false);
           toast("Error al guardar sitio: " + err.message, "err");
         });
       });
+
+      const btnCancelNew = $("#btnCancelNewSite");
+      if (btnCancelNew) {
+        btnCancelNew.addEventListener("click", () => {
+          $("#siteForm").reset();
+          $("#siteDateIn").value = today();
+          if ($("#newSiteDetails")) $("#newSiteDetails").open = false;
+        });
+      }
     }
 
     function loadSitesTable() {
