@@ -12,19 +12,20 @@
       --bg: #f2f4f7;
       --side: #ffffff;
       --side2: #ffffff;
-      --surface: #f5f7fa;
+      --surface: #f4f7fc;
       --tx: #1f2937;
       --mut: #64748b;
-      --line: #dde4ec;
+      --line: #cfdcf0;
       --pri: #2563eb;
       --pri2: #1d4ed8;
       --pri-soft: rgba(37, 99, 235, .10);
       --red: #dc2626;
       --red-soft: rgba(220, 38, 38, .10);
+      --red-line: #f6b7b7;
       --ok: #15803d;
       --err: #dc2626;
       --warn: #b45309;
-      --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 6px 16px rgba(15, 23, 42, .05)
+      --shadow: 0 1px 2px rgba(37, 99, 235, .07), 0 6px 16px rgba(37, 99, 235, .07)
     }
 
     * {
@@ -75,14 +76,25 @@
     }
 
     .auth-card {
+      position: relative;
+      overflow: hidden;
       background: var(--side);
       border: 1px solid var(--line);
-      border-top: 4px solid var(--pri);
       border-radius: 16px;
       width: 100%;
       max-width: 420px;
       padding: 32px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, .10)
+      box-shadow: 0 10px 30px rgba(37, 99, 235, .12)
+    }
+
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--pri), var(--red))
     }
 
     .auth-card h1 {
@@ -141,7 +153,8 @@
     }
 
     .btn:hover {
-      background: var(--line)
+      background: var(--pri-soft);
+      color: var(--pri)
     }
 
     .btn.primary {
@@ -155,7 +168,8 @@
 
     .btn.danger {
       background: #fee2e2;
-      color: var(--err)
+      border: 1px solid var(--red-line);
+      color: #b91c1c
     }
 
     .btn.danger:hover {
@@ -354,7 +368,7 @@
       }
 
       .badge.err {
-        background:#fee2e2; color:#b91c1c
+        background:#fee2e2; color:#b91c1c; border:1px solid var(--red-line)
       }
 
       .badge.warn {
@@ -397,7 +411,15 @@
       }
 
       .stat {
-        background:var(--side2); border:1px solid var(--line); border-radius:10px; padding:10px 12px
+        background:var(--side2); border:1px solid var(--line); border-left:3px solid var(--pri); border-radius:10px; padding:10px 12px
+      }
+
+      .stat:nth-child(3) {
+        border-left-color:var(--ok)
+      }
+
+      .stat:nth-child(4) {
+        border-left-color:var(--red)
       }
 
       .stat .n {
@@ -464,7 +486,7 @@
       .chk-toggle {
         display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--tx); font-size:13px; font-weight:600; cursor:pointer; user-select:none; transition:.15s
       }
-      .chk-toggle:hover { border-color:var(--mut) }
+      .chk-toggle:hover { border-color:var(--pri); color:var(--pri) }
       .chk-toggle input { width:16px; height:16px; accent-color:var(--pri); cursor:pointer; margin:0 }
       .chk-item.done .chk-toggle { background:#dcfce7; border-color:rgba(22,163,74,.45); color:#15803d }
 
@@ -628,7 +650,7 @@
       <div class="brand">Sistema Fotografías<small id="sideRole"></small></div>
       <nav class="nav" id="nav"></nav>
       <div class="side-foot"><button class="btn ghost sm" id="btnLogout"
-          style="width:100%;color:#dc2626;border-color:#fecaca;background:#fff">Cerrar sesión</button></div>
+          style="width:100%;color:#dc2626;border-color:var(--red-line);background:#fff">Cerrar sesión</button></div>
     </aside>
     <div class="main">
       <div class="topbar">
@@ -1450,7 +1472,7 @@
           '<div class="stat"><div class="n">' + total + '</div><div class="l">Total de Sitios</div></div>' +
           '<div class="stat"><div class="n">' + conLev + '</div><div class="l">Con Levantamiento</div></div>' +
           '<div class="stat"><div class="n" style="color:var(--ok)">' + aprob + '</div><div class="l">Aprobados</div></div>' +
-          '<div class="stat"><div class="n" style="color:var(--warn)">' + pend + '</div><div class="l">Pendientes</div></div>';
+          '<div class="stat"><div class="n" style="color:var(--red)">' + pend + '</div><div class="l">Pendientes</div></div>';
       }
 
       const filtered = ALL_REPORTS.filter(it => {
