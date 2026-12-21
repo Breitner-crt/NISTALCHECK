@@ -1392,7 +1392,7 @@
         ? wm.coords.lat.toFixed(6) + ", " + wm.coords.lng.toFixed(6) : "";
       if (!stampText && !placeText && !coordsText) return;
 
-      const margin = Math.round(w * 0.02);
+      const margin = 0; // sin separación: la marca queda pegada a la esquina
       const fontFamily = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
       const maxTextW = w * 0.30;
       const singleLineW = maxTextW;
