@@ -181,8 +181,10 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
     **municipio** y departamento (ej. `Barrio Gerona, Zona 1, Ciudad de Guatemala,
     Departamento de Guatemala`). El municipio se incluye siempre que el servicio
     lo conozca, aunque el otro servicio solo devuelva el departamento.
-  - Si el nombre del lugar es largo, se divide automáticamente en **2 líneas
-    balanceadas** (preferentemente por las comas) en lugar de reducir la fuente.
+  - La marca de agua ocupa como máximo el **30 % del ancho** de la foto. Si el
+    nombre del lugar supera ese ancho, se divide automáticamente en **2 líneas
+    balanceadas** (preferentemente por las comas) y, si aun así no cabe, se reduce
+    la fuente proporcionalmente.
   - El navegador pide permiso de ubicación la primera vez. Si el usuario lo niega o
     el GPS no responde, la foto se sube igual con solo fecha y hora. Si falla el
     servicio de nombres, se muestran fecha/hora y coordenadas.
