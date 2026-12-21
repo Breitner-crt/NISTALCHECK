@@ -171,6 +171,13 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 ## 5. Rendimiento y fotografías
 
 - Las imágenes se comprimen en el navegador (máx. 1600 px, JPEG 0.8) antes de subirlas.
+- **Marca de agua automática**: cada foto nueva lleva en la esquina inferior derecha
+  la **fecha y hora** (`dd/mm/aaaa HH:MM`, hora de Guatemala) y las **coordenadas GPS**
+  (`latitud, longitud`). Queda grabada dentro del JPG y aparece también en el PDF.
+  - El navegador pide permiso de ubicación la primera vez. Si el usuario lo niega o
+    el GPS no responde, la foto se sube igual con solo fecha y hora.
+  - Solo aplica a fotos nuevas; las ya subidas no se modifican.
+  - La ubicación requiere HTTPS (Vercel lo cumple) y funciona mejor al aire libre.
 - Cada subida guarda la URL pública en la hoja `Checklist`, por lo que las fotos
   siguen visibles al recargar o desde otro dispositivo.
 - Se recomienda conexión estable; en campo conviene subir las fotos al final de cada ítem.

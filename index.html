@@ -1262,7 +1262,103 @@
       DRIVE_FOLDER_val = localFolder || APP_CFG.driveFolderId || localStorage.getItem(LS_DRIVE_FOLDER) || "";
     })();
 
-    function compressImageToBase64(file, maxSize = 1600, quality = 0.8) {
+    // Fecha y hora actual en formato dd/mm/aaaa HH:MM (hora de Guatemala)
+    function nowStamp() {
+      const dt = new Date();
+      try {
+        const parts = new Intl.DateTimeFormat("es-GT", {
+          timeZone: "America/Guatemala",
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit", hour12: false
+        }).formatToParts(dt);
+        const v = t => (parts.find(p => p.type === t) || {}).value || "";
+        return v("day") + "/" + v("month") + "/" + v("year") + " " + v("hour") + ":" + v("minute");
+      } catch (e) {
+        const p = n => String(n).padStart(2, "0");
+        return p(dt.getDate()) + "/" + p(dt.getMonth() + 1) + "/" + dt.getFullYear() + " " + p(dt.getHours()) + ":" + p(dt.getMinutes());
+      }
+    }
+
+    // Ubicación GPS del navegador. Devuelve {lat, lng} o null si no está
+    // disponible o el usuario niega el permiso. Se guarda 5 min para no
+    // pedirla en cada foto.
+    let GEO_CACHE = null;
+    function getGeolocation(timeoutMs = 8000) {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        if (GEO_CACHE && (Date.now() - GEO_CACHE.ts) < 5 * 60 * 1000) {
+          return resolve({ lat: GEO_CACHE.lat, lng: GEO_CACHE.lng });
+        }
+        let done = false;
+        const finish = val => { if (done) return; done = true; resolve(val); };
+        const timer = setTimeout(() => finish(null), timeoutMs + 500);
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            clearTimeout(timer);
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            GEO_CACHE = { lat, lng, ts: Date.now() };
+            finish({ lat, lng });
+          },
+          () => { clearTimeout(timer); finish(null); },
+          { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
+        );
+      });
+    }
+
+    // Dibuja la marca de agua (fecha/hora y coordenadas) en la esquina
+    // inferior derecha del canvas.
+    function drawWatermark(ctx, w, h, wm) {
+      const lines = [];
+      if (wm && wm.stamp) lines.push(wm.stamp);
+      if (wm && wm.coords && typeof wm.coords.lat === "number") {
+        lines.push(wm.coords.lat.toFixed(6) + ", " + wm.coords.lng.toFixed(6));
+      }
+      if (!lines.length) return;
+
+      const margin = Math.round(w * 0.02);
+      const fs = Math.max(13, Math.round(w * 0.026));
+      const lh = Math.round(fs * 1.3);
+      const ipad = Math.round(fs * 0.55);
+
+      ctx.save();
+      ctx.font = "600 " + fs + "px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+
+      let textW = 0;
+      lines.forEach(t => { textW = Math.max(textW, ctx.measureText(t).width); });
+
+      const boxW = Math.round(textW + ipad * 2);
+      const boxH = Math.round(lines.length * lh + ipad * 1.1);
+      const boxX = w - margin - boxW;
+      const boxY = h - margin - boxH;
+      const r = Math.round(fs * 0.45);
+
+      // Franja semitransparente
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(boxX, boxY, boxW, boxH, r);
+      } else {
+        ctx.moveTo(boxX + r, boxY);
+        ctx.arcTo(boxX + boxW, boxY, boxX + boxW, boxY + boxH, r);
+        ctx.arcTo(boxX + boxW, boxY + boxH, boxX, boxY + boxH, r);
+        ctx.arcTo(boxX, boxY + boxH, boxX, boxY, r);
+        ctx.arcTo(boxX, boxY, boxX + boxW, boxY, r);
+        ctx.closePath();
+      }
+      ctx.fill();
+
+      // Texto blanco
+      ctx.fillStyle = "#ffffff";
+      const textX = w - margin - ipad;
+      let y = boxY + Math.round(ipad * 0.55);
+      lines.forEach(t => { ctx.fillText(t, textX, y); y += lh; });
+      ctx.restore();
+    }
+
+    function compressImageToBase64(file, maxSize = 1600, quality = 0.8, watermark = null) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
@@ -1278,7 +1374,9 @@
             const canvas = document.createElement("canvas");
             canvas.width = w;
             canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            if (watermark) drawWatermark(ctx, w, h, watermark);
             const dataUrl = canvas.toDataURL("image/jpeg", quality);
             resolve(dataUrl.split(",")[1]);
           };
@@ -1744,7 +1842,13 @@
             if (sp) sp.textContent = "⏳ Subiendo...";
 
             try {
-              const base64   = await compressImageToBase64(file);
+              // Ubicación (si el usuario la permite) + fecha/hora para la marca de agua.
+              // Si el GPS falla o se niega, la foto se sube igual con solo fecha/hora.
+              const coords   = await getGeolocation();
+              const base64   = await compressImageToBase64(file, 1600, 0.8, {
+                stamp:  nowStamp(),
+                coords: coords
+              });
               const fileName = (CURRENT_SITE || "SITIO") + "_" + sec + "_" + key + "_f" + idx + "_" + Date.now() + ".jpg";
 
               const res = await api(ACTIONS.uploadPhoto, {
