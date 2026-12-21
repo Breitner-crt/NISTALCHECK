@@ -1352,7 +1352,7 @@
 
         // En los datos de Guatemala: nivel 4 = departamento, nivel 6 = municipio.
         const dept = clean(a.state) || adminAt(4) || clean(bdc && bdc.principalSubdivision);
-        const muni = clean(a.municipality) || clean(a.city) || clean(a.town) ||
+        const muni = clean(a.municipality) || clean(a.town) || clean(a.city) ||
           clean(a.county) || adminAt(6) || clean(bdc && (bdc.city || bdc.locality)) ||
           clean(a.village) || clean(a.hamlet);
 
