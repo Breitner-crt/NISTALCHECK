@@ -1327,35 +1327,48 @@
       });
 
       return (async () => {
-        let place = "";
-        try {
-          const bdc = await fetchJson(
+        // Consultar ambos servicios en paralelo; se elige la etiqueta con más
+        // detalle (colonia/barrio/zona + ciudad). Si uno falla, se usa el otro.
+        const [bdc, nom] = await Promise.all([
+          fetchJson(
             "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) +
-            "&longitude=" + encodeURIComponent(lng) + "&localityLanguage=es", 4500);
-          if (bdc) {
-            const parts = [];
-            const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
-            add(bdc.city || bdc.locality);
-            add(bdc.principalSubdivision);
-            if (!parts.length) add(bdc.countryName);
-            place = parts.slice(0, 2).join(", ");
-          }
-        } catch (e) { /* sigue con el respaldo */ }
+            "&longitude=" + encodeURIComponent(lng) + "&localityLanguage=es", 4500),
+          fetchJson(
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=es&lat=" +
+            encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng), 4500)
+        ]);
 
-        if (!place) {
-          try {
-            const nom = await fetchJson(
-              "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=es&lat=" +
-              encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng), 4500);
-            if (nom && nom.address) {
-              const a = nom.address;
-              const parts = [];
-              const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
-              add(a.city || a.town || a.village || a.municipality || a.county);
-              add(a.state || a.country);
-              place = parts.slice(0, 2).join(", ");
-            }
-          } catch (e) { /* sin lugar */ }
+        let placeBdc = "";
+        if (bdc) {
+          const parts = [];
+          const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
+          const adm = (bdc.localityInfo && bdc.localityInfo.administrative) || [];
+          const deepest = adm.length ? String(adm[adm.length - 1].name || "").trim() : "";
+          const city = String(bdc.city || bdc.locality || "").trim();
+          // Ej: "Zona 1 de Ciudad de Guatemala" ya incluye la ciudad
+          if (deepest && city && deepest.indexOf(city) !== -1) add(deepest);
+          else { add(deepest); add(city); }
+          add(bdc.principalSubdivision);
+          if (!parts.length) add(bdc.countryName);
+          placeBdc = parts.slice(0, 3).join(", ");
+        }
+
+        let placeNom = "";
+        if (nom && nom.address) {
+          const a = nom.address;
+          const parts = [];
+          const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
+          add(a.neighbourhood || a.suburb || a.residential || a.road);
+          add(a.quarter || a.district);
+          add(a.city || a.town || a.municipality || a.village || a.hamlet || a.county);
+          add(a.state || a.country);
+          placeNom = parts.slice(0, 3).join(", ");
+        }
+
+        // Gana la etiqueta más específica (más segmentos); en empate, Nominatim.
+        let place = placeBdc;
+        if (placeNom && (!place || placeNom.split(", ").length >= place.split(", ").length)) {
+          place = placeNom;
         }
 
         PLACE_CACHE = { key: key, place: place, ts: Date.now() };
@@ -1375,17 +1388,30 @@
       if (!lines.length) return;
 
       const margin = Math.round(w * 0.02);
-      const fs = Math.max(13, Math.round(w * 0.026));
-      const lh = Math.round(fs * 1.3);
-      const ipad = Math.round(fs * 0.55);
+      const fontFamily = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+      let fs = Math.max(13, Math.round(w * 0.026));
 
       ctx.save();
-      ctx.font = "600 " + fs + "px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
+      ctx.font = "600 " + fs + "px " + fontFamily;
 
-      let textW = 0;
-      lines.forEach(t => { textW = Math.max(textW, ctx.measureText(t).width); });
+      const measureMax = () => {
+        let mw = 0;
+        lines.forEach(t => { mw = Math.max(mw, ctx.measureText(t).width); });
+        return mw;
+      };
+      let textW = measureMax();
+      // Si el lugar es muy largo (barrio + zona + ciudad), reducir la fuente para
+      // que la franja no ocupe más del 70% del ancho de la foto.
+      const maxTextW = w * 0.70;
+      if (textW > maxTextW) {
+        fs = Math.max(12, Math.floor(fs * maxTextW / textW));
+        ctx.font = "600 " + fs + "px " + fontFamily;
+        textW = measureMax();
+      }
+      const lh = Math.round(fs * 1.3);
+      const ipad = Math.round(fs * 0.55);
 
       const boxW = Math.round(textW + ipad * 2);
       const boxH = Math.round(lines.length * lh + ipad * 1.1);
