@@ -1306,11 +1306,69 @@
       });
     }
 
+    // Nombre del lugar a partir de las coordenadas (geocodificación inversa
+    // gratuita, sin API key). Usa BigDataCloud y, si falla, Nominatim
+    // (OpenStreetMap). Devuelve "" si no hay conexión o ambos servicios fallan.
+    let PLACE_CACHE = null;
+    function reverseGeocode(lat, lng) {
+      const key = lat.toFixed(4) + "," + lng.toFixed(4);
+      if (PLACE_CACHE && PLACE_CACHE.key === key && (Date.now() - PLACE_CACHE.ts) < 10 * 60 * 1000) {
+        return Promise.resolve(PLACE_CACHE.place);
+      }
+      const fetchJson = (url, ms) => new Promise(resolve => {
+        const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        let done = false;
+        const finish = val => { if (done) return; done = true; clearTimeout(timer); resolve(val); };
+        const timer = setTimeout(() => { if (ctrl) ctrl.abort(); finish(null); }, ms);
+        fetch(url, { signal: ctrl ? ctrl.signal : undefined, headers: { "Accept": "application/json" } })
+          .then(r => r.ok ? r.json() : null)
+          .then(j => finish(j))
+          .catch(() => finish(null));
+      });
+
+      return (async () => {
+        let place = "";
+        try {
+          const bdc = await fetchJson(
+            "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) +
+            "&longitude=" + encodeURIComponent(lng) + "&localityLanguage=es", 4500);
+          if (bdc) {
+            const parts = [];
+            const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
+            add(bdc.city || bdc.locality);
+            add(bdc.principalSubdivision);
+            if (!parts.length) add(bdc.countryName);
+            place = parts.slice(0, 2).join(", ");
+          }
+        } catch (e) { /* sigue con el respaldo */ }
+
+        if (!place) {
+          try {
+            const nom = await fetchJson(
+              "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=es&lat=" +
+              encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng), 4500);
+            if (nom && nom.address) {
+              const a = nom.address;
+              const parts = [];
+              const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
+              add(a.city || a.town || a.village || a.municipality || a.county);
+              add(a.state || a.country);
+              place = parts.slice(0, 2).join(", ");
+            }
+          } catch (e) { /* sin lugar */ }
+        }
+
+        PLACE_CACHE = { key: key, place: place, ts: Date.now() };
+        return place;
+      })();
+    }
+
     // Dibuja la marca de agua (fecha/hora y coordenadas) en la esquina
     // inferior derecha del canvas.
     function drawWatermark(ctx, w, h, wm) {
       const lines = [];
       if (wm && wm.stamp) lines.push(wm.stamp);
+      if (wm && wm.place) lines.push(String(wm.place));
       if (wm && wm.coords && typeof wm.coords.lat === "number") {
         lines.push(wm.coords.lat.toFixed(6) + ", " + wm.coords.lng.toFixed(6));
       }
@@ -1842,11 +1900,15 @@
             if (sp) sp.textContent = "⏳ Subiendo...";
 
             try {
-              // Ubicación (si el usuario la permite) + fecha/hora para la marca de agua.
-              // Si el GPS falla o se niega, la foto se sube igual con solo fecha/hora.
+              // Ubicación (si el usuario la permite) + lugar + fecha/hora para la
+              // marca de agua. Si el GPS falla o se niega, la foto se sube igual
+              // con solo fecha/hora.
               const coords   = await getGeolocation();
+              let place      = "";
+              if (coords) place = await reverseGeocode(coords.lat, coords.lng);
               const base64   = await compressImageToBase64(file, 1600, 0.8, {
                 stamp:  nowStamp(),
+                place:  place,
                 coords: coords
               });
               const fileName = (CURRENT_SITE || "SITIO") + "_" + sec + "_" + key + "_f" + idx + "_" + Date.now() + ".jpg";

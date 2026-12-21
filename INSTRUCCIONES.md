@@ -172,10 +172,14 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 
 - Las imágenes se comprimen en el navegador (máx. 1600 px, JPEG 0.8) antes de subirlas.
 - **Marca de agua automática**: cada foto nueva lleva en la esquina inferior derecha
-  la **fecha y hora** (`dd/mm/aaaa HH:MM`, hora de Guatemala) y las **coordenadas GPS**
-  (`latitud, longitud`). Queda grabada dentro del JPG y aparece también en el PDF.
+  la **fecha y hora** (`dd/mm/aaaa HH:MM`, hora de Guatemala), el **nombre del lugar**
+  (ciudad/departamento) y las **coordenadas GPS** (`latitud, longitud`). Queda grabada
+  dentro del JPG y aparece también en el PDF.
+  - El nombre del lugar se obtiene con geocodificación inversa gratuita (BigDataCloud
+    y, como respaldo, Nominatim/OpenStreetMap); no requiere configurar API keys.
   - El navegador pide permiso de ubicación la primera vez. Si el usuario lo niega o
-    el GPS no responde, la foto se sube igual con solo fecha y hora.
+    el GPS no responde, la foto se sube igual con solo fecha y hora. Si falla el
+    servicio de nombres, se muestran fecha/hora y coordenadas.
   - Solo aplica a fotos nuevas; las ya subidas no se modifican.
   - La ubicación requiere HTTPS (Vercel lo cumple) y funciona mejor al aire libre.
 - Cada subida guarda la URL pública en la hoja `Checklist`, por lo que las fotos
