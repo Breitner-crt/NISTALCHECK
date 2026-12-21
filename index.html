@@ -1383,19 +1383,19 @@
       })();
     }
 
-    // Dibuja la marca de agua (fecha/hora y coordenadas) en la esquina
+    // Dibuja la marca de agua (fecha/hora, lugar y coordenadas) en la esquina
     // inferior derecha del canvas.
     function drawWatermark(ctx, w, h, wm) {
-      const lines = [];
-      if (wm && wm.stamp) lines.push(wm.stamp);
-      if (wm && wm.place) lines.push(String(wm.place));
-      if (wm && wm.coords && typeof wm.coords.lat === "number") {
-        lines.push(wm.coords.lat.toFixed(6) + ", " + wm.coords.lng.toFixed(6));
-      }
-      if (!lines.length) return;
+      const stampText = (wm && wm.stamp) ? String(wm.stamp) : "";
+      const placeText = (wm && wm.place) ? String(wm.place).trim() : "";
+      const coordsText = (wm && wm.coords && typeof wm.coords.lat === "number")
+        ? wm.coords.lat.toFixed(6) + ", " + wm.coords.lng.toFixed(6) : "";
+      if (!stampText && !placeText && !coordsText) return;
 
       const margin = Math.round(w * 0.02);
       const fontFamily = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+      const maxTextW = w * 0.70;
+      const singleLineW = w * 0.58;
       let fs = Math.max(13, Math.round(w * 0.026));
 
       ctx.save();
@@ -1403,15 +1403,53 @@
       ctx.textBaseline = "top";
       ctx.font = "600 " + fs + "px " + fontFamily;
 
+      // Si el lugar es largo, dividirlo en 2 líneas balanceadas: primero por
+      // comas y luego por palabras, buscando que la línea más larga sea lo más
+      // corta posible.
+      const splitPlace = text => {
+        const mw = t => ctx.measureText(t).width;
+        if (mw(text) <= singleLineW) return [text];
+        const trySplit = (pieces, joiner) => {
+          let best = null;
+          for (let i = 1; i < pieces.length; i++) {
+            const l1 = pieces.slice(0, i).join(joiner);
+            const l2 = pieces.slice(i).join(joiner);
+            const max = Math.max(mw(l1), mw(l2));
+            if (max <= maxTextW && (!best || max < best.max)) {
+              best = { lines: [l1, l2], max: max };
+            }
+          }
+          return best;
+        };
+        const byComma = trySplit(text.split(/\s*,\s*/).filter(Boolean), ", ");
+        if (byComma) return byComma.lines;
+        const byWord = trySplit(text.split(/\s+/).filter(Boolean), " ");
+        if (byWord) return byWord.lines;
+        // Ningún corte cabe en el ancho máximo: usar el más balanceado y dejar
+        // que el tamaño de fuente se reduzca después.
+        const words = text.split(/\s+/).filter(Boolean);
+        let bestRaw = null;
+        for (let i = 1; i < words.length; i++) {
+          const l1 = words.slice(0, i).join(" ");
+          const l2 = words.slice(i).join(" ");
+          const max = Math.max(mw(l1), mw(l2));
+          if (!bestRaw || max < bestRaw.max) bestRaw = { lines: [l1, l2], max: max };
+        }
+        return bestRaw ? bestRaw.lines : [text];
+      };
+
+      let lines = [];
+      if (stampText) lines.push(stampText);
+      if (placeText) lines = lines.concat(splitPlace(placeText));
+      if (coordsText) lines.push(coordsText);
+
       const measureMax = () => {
         let mw = 0;
         lines.forEach(t => { mw = Math.max(mw, ctx.measureText(t).width); });
         return mw;
       };
       let textW = measureMax();
-      // Si el lugar es muy largo (barrio + zona + ciudad), reducir la fuente para
-      // que la franja no ocupe más del 70% del ancho de la foto.
-      const maxTextW = w * 0.70;
+      // Si aun en 2 líneas no cabe, reducir la fuente hasta que quepa en 70%.
       if (textW > maxTextW) {
         fs = Math.max(12, Math.floor(fs * maxTextW / textW));
         ctx.font = "600 " + fs + "px " + fontFamily;
