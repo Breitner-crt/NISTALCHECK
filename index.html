@@ -1327,8 +1327,9 @@
       });
 
       return (async () => {
-        // Consultar ambos servicios en paralelo; se elige la etiqueta con más
-        // detalle (colonia/barrio/zona + ciudad). Si uno falla, se usa el otro.
+        // Consultar ambos servicios en paralelo y combinar sus campos por nivel
+        // administrativo: colonia/barrio -> zona -> municipio -> departamento.
+        // Así el municipio nunca se omite aunque un servicio no lo traiga.
         const [bdc, nom] = await Promise.all([
           fetchJson(
             "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) +
@@ -1338,39 +1339,45 @@
             encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng), 4500)
         ]);
 
-        let placeBdc = "";
-        if (bdc) {
-          const parts = [];
-          const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
-          const adm = (bdc.localityInfo && bdc.localityInfo.administrative) || [];
-          const deepest = adm.length ? String(adm[adm.length - 1].name || "").trim() : "";
-          const city = String(bdc.city || bdc.locality || "").trim();
-          // Ej: "Zona 1 de Ciudad de Guatemala" ya incluye la ciudad
-          if (deepest && city && deepest.indexOf(city) !== -1) add(deepest);
-          else { add(deepest); add(city); }
-          add(bdc.principalSubdivision);
-          if (!parts.length) add(bdc.countryName);
-          placeBdc = parts.slice(0, 3).join(", ");
+        const clean = v => String(v || "").trim();
+        const a = (nom && nom.address) || {};
+        const adm = ((bdc && bdc.localityInfo && bdc.localityInfo.administrative) || []);
+        const adminAt = lvl => {
+          const hit = adm.find(x => Number(x.adminLevel) === lvl);
+          return hit ? clean(hit.name) : "";
+        };
+        const deepAdmin = adm
+          .filter(x => Number(x.adminLevel) > 6)
+          .sort((x, y) => Number(y.adminLevel) - Number(x.adminLevel))[0];
+
+        // En los datos de Guatemala: nivel 4 = departamento, nivel 6 = municipio.
+        const dept = clean(a.state) || adminAt(4) || clean(bdc && bdc.principalSubdivision);
+        const muni = clean(a.municipality) || clean(a.city) || clean(a.town) ||
+          clean(a.county) || adminAt(6) || clean(bdc && (bdc.city || bdc.locality)) ||
+          clean(a.village) || clean(a.hamlet);
+
+        // Detalle local (colonia/barrio y zona), sin repetir municipio/departamento.
+        const hood = clean(a.neighbourhood) || clean(a.suburb) || clean(a.residential) ||
+          (deepAdmin ? clean(deepAdmin.name) : "");
+        const zone = clean(a.quarter) || clean(a.district);
+
+        const parts = [];
+        const add = v => { v = clean(v); if (v && parts.indexOf(v) === -1) parts.push(v); };
+        const addUnique = v => {
+          v = clean(v);
+          if (!v || parts.indexOf(v) !== -1) return;
+          if (parts.some(p => p.indexOf(v) !== -1)) return;
+          parts.push(v);
+        };
+        add(hood);
+        addUnique(zone);
+        addUnique(muni);   // municipio siempre que exista
+        addUnique(dept);   // departamento después del municipio
+        if (!parts.length) {
+          add(clean(a.country) || clean(bdc && bdc.countryName));
         }
 
-        let placeNom = "";
-        if (nom && nom.address) {
-          const a = nom.address;
-          const parts = [];
-          const add = v => { v = String(v || "").trim(); if (v && parts.indexOf(v) === -1) parts.push(v); };
-          add(a.neighbourhood || a.suburb || a.residential || a.road);
-          add(a.quarter || a.district);
-          add(a.city || a.town || a.municipality || a.village || a.hamlet || a.county);
-          add(a.state || a.country);
-          placeNom = parts.slice(0, 3).join(", ");
-        }
-
-        // Gana la etiqueta más específica (más segmentos); en empate, Nominatim.
-        let place = placeBdc;
-        if (placeNom && (!place || placeNom.split(", ").length >= place.split(", ").length)) {
-          place = placeNom;
-        }
-
+        const place = parts.join(", ");
         PLACE_CACHE = { key: key, place: place, ts: Date.now() };
         return place;
       })();

@@ -176,9 +176,11 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   (ciudad/departamento) y las **coordenadas GPS** (`latitud, longitud`). Queda grabada
   dentro del JPG y aparece también en el PDF.
   - El nombre del lugar se obtiene con geocodificación inversa gratuita
-    (BigDataCloud y Nominatim/OpenStreetMap, consultados en paralelo); no requiere
-    configurar API keys. Se muestra el mayor detalle disponible: colonia/barrio,
-    zona y ciudad (ej. `Barrio Gerona, Zona 1, Ciudad de Guatemala`).
+    (BigDataCloud y Nominatim/OpenStreetMap, consultados en paralelo y combinados);
+    no requiere configurar API keys. Se arma por niveles: colonia/barrio, zona,
+    **municipio** y departamento (ej. `Barrio Gerona, Zona 1, Ciudad de Guatemala,
+    Departamento de Guatemala`). El municipio se incluye siempre que el servicio
+    lo conozca, aunque el otro servicio solo devuelva el departamento.
   - El navegador pide permiso de ubicación la primera vez. Si el usuario lo niega o
     el GPS no responde, la foto se sube igual con solo fecha y hora. Si falla el
     servicio de nombres, se muestran fecha/hora y coordenadas.
