@@ -40,6 +40,7 @@ function doPost(e) {
       case "get_all_reports": return getAllReports(getSpreadsheet(sheetId), user, sheetId);
       case "save_review": return saveReviewSecure(getSpreadsheet(sheetId), payload, user, sheetId);
       case "upload_photo": return uploadPhoto(payload);
+      case "get_photo_data": return getPhotoData(payload);
       default: return createCorsResponse({error: "Acción desconocida: " + action});
     }
   } catch (err) {
@@ -505,6 +506,30 @@ function uploadPhoto(payload) {
     success: true,
     fileId: file.getId(),
     url: file.getUrl(),
+    name: file.getName()
+  });
+}
+
+// Devuelve el contenido de una foto de Drive en base64 para que el celular
+// pueda guardarla o compartirla (evita problemas de CORS desde el navegador).
+function getPhotoData(payload) {
+  var url = String(payload.url || "").trim();
+  var fileId = String(payload.fileId || "").trim();
+  if (!fileId && url) {
+    var m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m) fileId = m[1];
+  }
+  if (!fileId) return createCorsResponse({error: "Enlace de foto inválido."});
+  var file = DriveApp.getFileById(fileId);
+  var blob = file.getBlob();
+  var mime = blob.getContentType() || "";
+  if (mime.indexOf("image/") !== 0) {
+    return createCorsResponse({error: "El archivo no es una imagen."});
+  }
+  return createCorsResponse({
+    success: true,
+    base64: Utilities.base64Encode(blob.getBytes()),
+    mimeType: mime,
     name: file.getName()
   });
 }

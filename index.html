@@ -575,7 +575,7 @@
 
       /* Slots de fotografías (hasta 3) */
       .chk-photo-slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
-      .chk-photo-slot { display:flex; align-items:center; gap:6px; background:var(--side); border:1px solid var(--line); border-radius:8px; padding:6px 10px }
+      .chk-photo-slot { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:var(--side); border:1px solid var(--line); border-radius:8px; padding:6px 10px }
 
       .table-wrap {
         overflow:auto; max-height:65vh; border-radius:12px
@@ -1177,7 +1177,8 @@
       getReview: "get_review",
       getAllReports: "get_all_reports",
       saveReview: "save_review",
-      uploadPhoto: "upload_photo"
+      uploadPhoto: "upload_photo",
+      getPhotoData: "get_photo_data"
     };
     const ACTIONS = API_ACTIONS;
 
@@ -1190,6 +1191,96 @@
     let VIEW = "home";
     let PRELOADED_REPORTS = null;
     let PRELOADED_SITES = null;
+
+    // Caché en memoria de fotos recién subidas (con marca de agua), lista para
+    // el botón "Guardar". Se limita a las últimas 12 para no consumir memoria.
+    const PHOTO_FILE_CACHE = new Map();
+
+    function photoCacheKey(siteId, sec, key, idx) {
+      return [siteId || "", sec || "", key || "", idx || "1"].join("|");
+    }
+
+    function base64ToBlob(base64, mimeType) {
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType || "image/jpeg" });
+    }
+
+    function sanitizeFileName(name) {
+      const n = String(name || "").replace(/[\\/:*?"<>|]+/g, "_").trim();
+      return n || "foto.jpg";
+    }
+
+    function cachePhotoBlob(key, base64, fileName) {
+      PHOTO_FILE_CACHE.set(key, {
+        blob: base64ToBlob(base64, "image/jpeg"),
+        fileName: sanitizeFileName(fileName)
+      });
+      while (PHOTO_FILE_CACHE.size > 12) {
+        PHOTO_FILE_CACHE.delete(PHOTO_FILE_CACHE.keys().next().value);
+      }
+    }
+
+    function isMobileDevice() {
+      const ua = navigator.userAgent || "";
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+        (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    }
+
+    function downloadBlobFile(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = sanitizeFileName(fileName);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    // En celular abre el menú nativo para guardar en Galería/Fotos o compartir;
+    // en PC (o si no hay soporte) descarga el archivo directamente.
+    async function shareOrDownloadBlob(blob, fileName, title) {
+      const name = sanitizeFileName(fileName);
+      if (isMobileDevice() && navigator.share) {
+        try {
+          const file = new File([blob], name, { type: blob.type || "image/jpeg" });
+          let can = true;
+          if (navigator.canShare) {
+            try { can = navigator.canShare({ files: [file] }); } catch (ignore) { can = false; }
+          }
+          if (can) {
+            await navigator.share({ files: [file], title: title || name });
+            return "shared";
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return "cancelled";
+          // Si falla el menú nativo, se descarga el archivo
+        }
+      }
+      downloadBlobFile(blob, name);
+      return "downloaded";
+    }
+
+    // Obtiene la foto con marca de agua: desde la caché si se acaba de subir o,
+    // si ya estaba en Drive, a través de Apps Script para evitar CORS.
+    async function getPhotoEntryForSave(siteId, sec, key, idx, photoUrl) {
+      const cacheKey = photoCacheKey(siteId, sec, key, idx);
+      if (PHOTO_FILE_CACHE.has(cacheKey)) return PHOTO_FILE_CACHE.get(cacheKey);
+      if (!photoUrl) throw new Error("La foto aún no está guardada.");
+      const res = await api(ACTIONS.getPhotoData, { url: photoUrl, siteId: siteId });
+      if (!res || !res.base64) throw new Error("Drive no devolvió la imagen.");
+      const entry = {
+        blob: base64ToBlob(res.base64, res.mimeType || "image/jpeg"),
+        fileName: sanitizeFileName(res.name || ((siteId || "SITIO") + "_" + key + "_foto" + idx + ".jpg"))
+      };
+      PHOTO_FILE_CACHE.set(cacheKey, entry);
+      while (PHOTO_FILE_CACHE.size > 12) {
+        PHOTO_FILE_CACHE.delete(PHOTO_FILE_CACHE.keys().next().value);
+      }
+      return entry;
+    }
 
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
@@ -1725,6 +1816,9 @@
             (photoUrl
               ? '<a class="btn ghost sm" href="' + esc(photoUrl) + '" target="_blank" rel="noopener" style="font-size:11px;white-space:nowrap">📂 Ver foto</a>'
               : '<a class="btn ghost sm chk-drive-link" target="_blank" rel="noopener" style="display:none;font-size:11px;white-space:nowrap">📂 Ver foto</a>') +
+            '<button class="btn ghost sm chk-save-btn" type="button"' +
+              ' data-save-sec="' + esc(secId) + '" data-save-key="' + esc(key) + '" data-save-idx="' + i + '"' +
+              ' style="font-size:11px;white-space:nowrap' + (photoUrl ? '' : ';display:none') + '">💾 Guardar</button>' +
             '<img class="chk-thumb" style="display:none" alt="preview ' + i + '">' +
           '</div>';
       }
@@ -1937,6 +2031,41 @@
           });
         });
 
+        // Botón "💾 Guardar": abre el menú de compartir en celular (para guardar
+        // en Galería/Fotos) o descarga el JPG con marca de agua en PC.
+        $$("#checklistContent .chk-save-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const sec = btn.dataset.saveSec;
+            const key = btn.dataset.saveKey;
+            const idx = btn.dataset.saveIdx || "1";
+            const slot = btn.closest(".chk-photo-slot");
+            const link = slot ? slot.querySelector("a.btn") : null;
+            const photoUrl = link ? (link.getAttribute("href") || "") : "";
+            const originalLabel = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "⏳...";
+            try {
+              const entry = await getPhotoEntryForSave(CURRENT_SITE, sec, key, idx, photoUrl);
+              const result = await shareOrDownloadBlob(
+                entry.blob,
+                entry.fileName,
+                "Foto " + String(CURRENT_SITE || "") + " - " + key
+              );
+              if (result === "shared") {
+                toast("Foto lista para guardar o compartir ✓", "ok");
+              } else if (result === "downloaded") {
+                toast("Foto descargada: " + entry.fileName, "ok");
+              }
+            } catch (err) {
+              toast("No se pudo guardar la foto: " + (err && err.message ? err.message : err), "err");
+              if (photoUrl) window.open(photoUrl, "_blank", "noopener");
+            } finally {
+              btn.disabled = false;
+              btn.textContent = originalLabel;
+            }
+          });
+        });
+
         $$("#checklistContent input[type=file][data-photo-sec]").forEach(el => {
           el.addEventListener("change", async e => {
             const file = e.target.files && e.target.files[0];
@@ -1972,6 +2101,12 @@
                 coords: coords
               });
               const fileName = (CURRENT_SITE || "SITIO") + "_" + sec + "_" + key + "_f" + idx + "_" + Date.now() + ".jpg";
+
+              // Guardar copia en memoria (con marca de agua) para el botón "Guardar".
+              // Se muestra ya, incluso si luego falla la subida a Drive.
+              cachePhotoBlob(photoCacheKey(CURRENT_SITE, sec, key, idx), base64, fileName);
+              const saveBtnEarly = slot ? slot.querySelector(".chk-save-btn") : null;
+              if (saveBtnEarly) saveBtnEarly.style.display = "inline-flex";
 
               const res = await api(ACTIONS.uploadPhoto, {
                 siteId:   CURRENT_SITE,
