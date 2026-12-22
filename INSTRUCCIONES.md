@@ -148,22 +148,26 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   - **💾 Guardar**: aparece cuando el ítem ya tiene foto. Descarga directamente el
     JPG al celular (carpeta *Descargas* o *Archivos*) o al PC, sin abrir el menú de
     compartir. La foto descargada es la copia **con marca de agua**.
-  - **📤 Compartir** (solo si el dispositivo lo admite): abre el menú nativo para
-    enviar la foto por WhatsApp, correo, etc. En iPhone también permite **Guardar
-    imagen** en Fotos.
+  - **📎 Subir archivo**: adjunta al ítem un archivo de **video, PDF o JPG**
+    (máx. **3 archivos por ítem**, **25 MB cada uno**). Se sube a Drive y se guarda
+    el enlace en la hoja `Checklist`; aparece como enlace en el ítem y en el reporte.
+    El botón **✕** lo quita del checklist (el archivo sigue en Drive).
   - Barra de avance global y contador por sección.
 
 ### `admin` / `boss` (jefe)
 - **Ven todos los sitios**, sin importar quién los creó.
 - **Reporte de Sitios**: tarjetas con todos los sitios, búsqueda y filtro por estado,
   estadísticas (total, con levantamiento, aprobados, pendientes).
-- **Ver Reporte**: detalle del levantamiento, enlaces a las fotos en Drive y
-  **dictamen** (Pendiente / Aprobado / Rechazado) con observaciones.
+- **Ver Reporte**: detalle del levantamiento, enlaces a las fotos en Drive, enlaces
+  a los archivos adjuntos (video, PDF o JPG) y **dictamen** (Pendiente / Aprobado /
+  Rechazado) con observaciones.
 
 ### Reporte PDF (ambos roles)
 - En **Sitios** (`user`) y en **Reporte de Sitios** (`admin` / `boss`) hay un botón
   **🖨️ PDF**. Abre el diálogo del navegador; elige **Guardar como PDF** en A4.
 - Incluye datos del sitio, resumen, checklist y dictamen.
+- En el resumen se cuentan las fotografías y los archivos adjuntos. En la tabla del
+  checklist aparecen los nombres de los archivos adjuntos como enlaces.
 - Al final se agrega un **Anexo Fotográfico** agrupado por sección e ítem:
   - **3 fotos:** ~58 × 43 mm cada una.
   - **2 fotos:** ~89 × 67 mm cada una.
@@ -196,22 +200,28 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
     servicio de nombres, se muestran fecha/hora y coordenadas.
   - Solo aplica a fotos nuevas; las ya subidas no se modifican.
   - La ubicación requiere HTTPS (Vercel lo cumple) y funciona mejor al aire libre.
-- **Guardar la foto en el celular**: cada foto tiene dos botones:
-  - **💾 Guardar**: descarga directamente el JPG con marca de agua al teléfono
-    (en Android suele quedar en *Descargas*; en iPhone en *Archivos → Descargas*).
-    La galería del teléfono suele mostrar las imágenes de *Descargas* en un álbum
-    llamado "Descargas" / "Downloads".
-  - **📤 Compartir**: abre el menú nativo del sistema para enviar la foto por
-    WhatsApp u otras apps. En iPhone, dentro de ese menú, está **Guardar imagen**
-    para copiarla directamente a Fotos.
-  - Las fotos recién subidas se guardan en memoria (con marca de agua) para estos
-    botones. Las fotos ya existentes se traen de Drive mediante la acción
+- **Guardar la foto en el celular**: cada foto tiene el botón **💾 Guardar**, que
+  descarga directamente el JPG con marca de agua al teléfono (en Android suele quedar
+  en *Descargas*; en iPhone en *Archivos → Descargas*). La galería del teléfono suele
+  mostrar las imágenes de *Descargas* en un álbum llamado "Descargas" / "Downloads".
+  - Las fotos recién subidas se guardan en memoria (con marca de agua) para este
+    botón. Las fotos ya existentes se traen de Drive mediante la acción
     `get_photo_data` de `Code.gs`, por lo que necesitas haber pegado el `Code.gs`
     actualizado y creado una **Nueva versión** del despliegue.
   - Limitación del navegador: una página web no puede escribir de forma silenciosa
-    en la Galería/Fotos del teléfono; siempre se descarga al almacenamiento o se
-    usa el menú de compartir/compartir del sistema. Para guardar automáticamente en
-    la galería haría falta una app nativa instalada.
+    en la Galería/Fotos del teléfono; el archivo se descarga al almacenamiento. Para
+    guardar automáticamente en la galería haría falta una app nativa instalada.
+- **Archivos adjuntos (video, PDF o JPG)**: cada ítem tiene el botón
+  **📎 Subir archivo**:
+  - Acepta video (`mp4`, `mov`, etc.), PDF y JPG.
+  - Máximo **3 archivos por ítem** y **25 MB por archivo**. Los videos muy largos
+    pueden superar el límite; se recomienda subir clips cortos.
+  - Se guardan en la misma carpeta de Drive del sitio (usando la acción existente
+    `upload_photo`) y su enlace queda en el checklist, por lo que persisten al
+    recargar y se ven en el reporte y en el PDF.
+  - El botón **✕** quita el enlace del checklist, pero **no borra el archivo de
+    Drive** (se puede borrar manualmente desde Drive si se desea).
+  - Los archivos adjuntos no llevan marca de agua ni se comprimen; se suben tal cual.
 - Cada subida guarda la URL pública en la hoja `Checklist`, por lo que las fotos
   siguen visibles al recargar o desde otro dispositivo.
 - Se recomienda conexión estable; en campo conviene subir las fotos al final de cada ítem.
@@ -228,7 +238,9 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 | No puedo iniciar sesión | El usuario debe existir en la columna A de `Usuarios` (no el encabezado). |
 | Las fotos no suben | Ejecuta `autorizarDrive()` desde el editor de Apps Script y acepta permisos. |
 | "Guardar" falla en fotos ya existentes | Pega el `Code.gs` actualizado y crea una **Nueva versión** del despliegue (acción `get_photo_data`). |
-| La foto no aparece en la Galería/Fotos | Revisa la carpeta *Descargas* / *Archivos → Descargas* del teléfono. Si estás en iPhone y quieres copiarla a Fotos, usa **📤 Compartir → Guardar imagen**. |
+| La foto no aparece en la Galería/Fotos | Revisa la carpeta *Descargas* / *Archivos → Descargas* del teléfono. |
+| No sube un archivo adjunto | Verifica que sea video, PDF o JPG, que no supere 25 MB y que no haya más de 3 archivos en ese ítem. |
+| El archivo adjunto no aparece en el PDF | El PDF muestra el nombre como enlace en la tabla del checklist; el archivo completo está en Drive. |
 | El menú aparece vacío | El rol del usuario debe ser `user`, `admin` o `boss`. |
 
 ---

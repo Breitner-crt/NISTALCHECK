@@ -577,6 +577,19 @@
       .chk-photo-slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
       .chk-photo-slot { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:var(--side); border:1px solid var(--line); border-radius:8px; padding:6px 10px }
 
+      /* Archivos adjuntos por ítem (video, PDF o JPG) */
+      .chk-files { margin-top:8px; display:flex; flex-direction:column; gap:6px }
+      .chk-files-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+      .chk-file-btn { font-size:11px; white-space:nowrap }
+      .chk-file-hint { font-size:10.5px; color:var(--mut) }
+      .chk-file-list { display:flex; flex-wrap:wrap; gap:6px }
+      .chk-file-empty { color:var(--mut); font-size:11px }
+      .chk-file-item { display:inline-flex; align-items:center; gap:2px; max-width:100%; background:var(--side); border:1px solid var(--line); border-radius:8px; padding:2px 4px 2px 8px; font-size:11px }
+      .chk-file-link { color:var(--pri); text-decoration:none; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+      .chk-file-link:hover { text-decoration:underline }
+      .chk-file-del { border:none; background:transparent; color:var(--mut); cursor:pointer; font-size:11px; line-height:1; padding:2px 4px }
+      .chk-file-del:hover { color:var(--red) }
+
       .table-wrap {
         overflow:auto; max-height:65vh; border-radius:12px
       }
@@ -974,6 +987,19 @@
           gap:12px
         }
 
+        /* Archivos adjuntos en el reporte */
+        .print-doc .print-files {
+          margin-top:2px;
+          font-size:8.5pt;
+          color:#36507a;
+          word-break:break-word
+        }
+
+        .print-doc .print-files a {
+          color:#091e59;
+          text-decoration:underline
+        }
+
         /* Anexo fotográfico */
         .print-doc .print-photo-block {
           break-inside:avoid;
@@ -1228,17 +1254,6 @@
         (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     }
 
-    // Indica si el navegador permite compartir archivos (WhatsApp, etc.).
-    function supportsFileShare() {
-      if (!navigator.share || !navigator.canShare) return false;
-      try {
-        const test = new File([new Blob(["x"], { type: "image/jpeg" })], "foto.jpg", { type: "image/jpeg" });
-        return !!navigator.canShare({ files: [test] });
-      } catch (ignore) {
-        return false;
-      }
-    }
-
     function downloadBlobFile(blob, fileName) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1248,30 +1263,6 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-    }
-
-    // En celular abre el menú nativo para guardar en Galería/Fotos o compartir;
-    // en PC (o si no hay soporte) descarga el archivo directamente.
-    async function shareOrDownloadBlob(blob, fileName, title) {
-      const name = sanitizeFileName(fileName);
-      if (isMobileDevice() && navigator.share) {
-        try {
-          const file = new File([blob], name, { type: blob.type || "image/jpeg" });
-          let can = true;
-          if (navigator.canShare) {
-            try { can = navigator.canShare({ files: [file] }); } catch (ignore) { can = false; }
-          }
-          if (can) {
-            await navigator.share({ files: [file], title: title || name });
-            return "shared";
-          }
-        } catch (err) {
-          if (err && err.name === "AbortError") return "cancelled";
-          // Si falla el menú nativo, se descarga el archivo
-        }
-      }
-      downloadBlobFile(blob, name);
-      return "downloaded";
     }
 
     // Obtiene la foto con marca de agua: desde la caché si se acaba de subir o,
@@ -1291,6 +1282,98 @@
         PHOTO_FILE_CACHE.delete(PHOTO_FILE_CACHE.keys().next().value);
       }
       return entry;
+    }
+
+    // ---- Archivos adjuntos por ítem (video, PDF o JPG) ----
+    const MAX_ITEM_FILES = 3;
+    const MAX_FILE_MB = 25;
+    const FILE_ACCEPT = "video/*,application/pdf,image/jpeg,.jpg,.jpeg";
+
+    function attachmentKind(f) {
+      const t = String((f && f.type) || "").toLowerCase();
+      const n = String((f && (f.name || f.url)) || "").toLowerCase();
+      if (t.indexOf("video/") === 0 || /\.(mp4|mov|m4v|webm|avi|mkv|3gp)(\?|$)/.test(n)) return "video";
+      if (t === "application/pdf" || /\.pdf(\?|$)/.test(n)) return "pdf";
+      if (t === "image/jpeg" || /\.(jpg|jpeg)(\?|$)/.test(n)) return "jpg";
+      return "file";
+    }
+
+    function attachmentIcon(f) {
+      const k = attachmentKind(f);
+      if (k === "video") return "🎬";
+      if (k === "pdf") return "📄";
+      if (k === "jpg") return "🖼️";
+      return "📎";
+    }
+
+    function isValidAttachment(file) {
+      return attachmentKind({ type: file && file.type, name: file && file.name }) !== "file";
+    }
+
+    // Devuelve los adjuntos guardados en el checklist para un ítem.
+    function getItemFiles(data, secId, key) {
+      let raw = null;
+      if (data && data[secId] && data[secId][key + "_files"] !== undefined) {
+        raw = data[secId][key + "_files"];
+      } else if (data && data[key + "_files"] !== undefined) {
+        raw = data[key + "_files"];
+      }
+      if (!Array.isArray(raw)) return [];
+      const out = [], seen = {};
+      raw.forEach(f => {
+        if (!f || !f.url) return;
+        const url = String(f.url);
+        if (seen[url]) return;
+        seen[url] = true;
+        out.push({
+          name: String(f.name || "Archivo"),
+          url: url,
+          type: String(f.type || "")
+        });
+      });
+      return out;
+    }
+
+    function attachmentItemHtml(f, secId, key, idx) {
+      return '<span class="chk-file-item">' +
+        '<a class="chk-file-link" href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '">' +
+          attachmentIcon(f) + ' ' + esc(f.name) +
+        '</a>' +
+        '<button class="chk-file-del" type="button"' +
+          ' data-del-sec="' + esc(secId) + '" data-del-key="' + esc(key) + '" data-del-idx="' + idx + '"' +
+          ' title="Quitar del checklist (el archivo sigue en Drive)">✕</button>' +
+      '</span>';
+    }
+
+    function attachmentListHtml(files, secId, key) {
+      if (!files || !files.length) return '<span class="chk-file-empty">Sin archivos adjuntos</span>';
+      return files.map((f, i) => attachmentItemHtml(f, secId, key, i)).join("");
+    }
+
+    // Lee cualquier archivo (video, PDF o JPG) como base64 para enviarlo a Drive.
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const s = String(reader.result || "");
+          const comma = s.indexOf(",");
+          resolve(comma >= 0 ? s.slice(comma + 1) : s);
+        };
+        reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Guarda el checklist sin volver a dibujar toda la vista.
+    async function persistChecklist(data) {
+      if (!CURRENT_SITE) throw new Error("Selecciona un sitio primero");
+      await api(ACTIONS.saveChecklist, {
+        siteId: CURRENT_SITE,
+        fecha: $("#checkDate") ? $("#checkDate").value : "",
+        data: data,
+        usuario: (USER && USER.usuario) ? USER.usuario : "unknown"
+      });
+      return true;
     }
 
     const $ = s => document.querySelector(s);
@@ -1811,7 +1894,6 @@
       }
 
       // Generar hasta 3 slots de foto independientes
-      const canShareFiles = supportsFileShare();
       let photosHtml = '<div class="chk-photo-slots">';
       for (let i = 1; i <= 3; i++) {
         const photoUrl = getPhotoUrl(i);
@@ -1831,13 +1913,25 @@
             '<button class="btn ghost sm chk-save-btn" type="button"' +
               ' data-save-sec="' + esc(secId) + '" data-save-key="' + esc(key) + '" data-save-idx="' + i + '"' +
               ' style="font-size:11px;white-space:nowrap' + (photoUrl ? '' : ';display:none') + '">💾 Guardar</button>' +
-            '<button class="btn ghost sm chk-share-btn" type="button"' +
-              ' data-share-sec="' + esc(secId) + '" data-share-key="' + esc(key) + '" data-share-idx="' + i + '"' +
-              ' style="font-size:11px;white-space:nowrap' + (photoUrl && canShareFiles ? '' : ';display:none') + '">📤 Compartir</button>' +
             '<img class="chk-thumb" style="display:none" alt="preview ' + i + '">' +
           '</div>';
       }
       photosHtml += '</div>';
+
+      // Archivos adjuntos por ítem (video, PDF o JPG)
+      const itemFiles = getItemFiles(data, secId, key);
+      const filesHtml =
+        '<div class="chk-files">' +
+          '<div class="chk-files-head">' +
+            '<label class="btn ghost sm chk-file-btn" title="Adjuntar video, PDF o JPG">' +
+              '<span>📎 Subir archivo</span>' +
+              '<input type="file" accept="' + FILE_ACCEPT + '"' +
+                ' data-file-sec="' + esc(secId) + '" data-file-key="' + esc(key) + '" hidden>' +
+            '</label>' +
+            '<span class="chk-file-hint">Video, PDF o JPG · máx. ' + MAX_ITEM_FILES + ' · ' + MAX_FILE_MB + ' MB c/u</span>' +
+          '</div>' +
+          '<div class="chk-file-list">' + attachmentListHtml(itemFiles, secId, key) + '</div>' +
+        '</div>';
 
       return '<div class="chk-item ' + (isChecked ? 'done' : '') + '" data-item-sec="' + secId + '" data-item-key="' + key + '">' +
         '<div class="chk-item-title">' + esc(label) + '</div>' +
@@ -1845,6 +1939,7 @@
           '<label class="chk-toggle"><input type="checkbox" data-sec="' + secId + '" data-key="' + key + '" ' + (isChecked ? "checked" : "") + '> <span>Fotografía tomada</span></label>' +
         '</div>' +
         photosHtml +
+        filesHtml +
         '<div><input type="text" class="in" data-obs-sec="' + secId + '" data-obs-key="' + key + '" value="' + esc(obsVal) + '" placeholder="Observación (opcional)..." style="font-size:13px"></div>' +
         '</div>';
     }
@@ -2075,40 +2170,104 @@
           });
         });
 
-        // Botón "📤 Compartir": abre el menú nativo del celular (WhatsApp, etc.)
-        // y, en iPhone, también permite "Guardar imagen" en Fotos.
-        $$("#checklistContent .chk-share-btn").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            const sec = btn.dataset.shareSec;
-            const key = btn.dataset.shareKey;
-            const idx = btn.dataset.shareIdx || "1";
-            const slot = btn.closest(".chk-photo-slot");
-            const link = slot ? slot.querySelector("a.btn") : null;
-            const photoUrl = link ? (link.getAttribute("href") || "") : "";
-            const originalLabel = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = "⏳...";
+        // Botón "📎 Subir archivo": adjunta video, PDF o JPG al ítem (máx. 3,
+        // 25 MB cada uno), lo sube a Drive y guarda el enlace en el checklist.
+        $$("#checklistContent input[type=file][data-file-sec]").forEach(el => {
+          el.addEventListener("change", async e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const sec = e.target.dataset.fileSec;
+            const key = e.target.dataset.fileKey;
+            const item = e.target.closest(".chk-item");
+            const listEl = item ? item.querySelector(".chk-file-list") : null;
+            const labelEl = e.target.closest(".chk-file-btn");
+            const labelSpan = labelEl ? labelEl.querySelector("span") : null;
+            const originalLabel = labelSpan ? labelSpan.textContent : "";
+            const resetInput = () => { try { e.target.value = ""; } catch (ignore) { } };
+
+            const currentFiles = getItemFiles(data, sec, key);
+            if (currentFiles.length >= MAX_ITEM_FILES) {
+              toast("Máximo " + MAX_ITEM_FILES + " archivos por ítem", "warn");
+              resetInput();
+              return;
+            }
+            if (!isValidAttachment(file)) {
+              toast("Solo se permiten archivos de video, PDF o JPG", "warn");
+              resetInput();
+              return;
+            }
+            if (file.size > MAX_FILE_MB * 1024 * 1024) {
+              toast("El archivo supera " + MAX_FILE_MB + " MB. Elige uno más pequeño.", "warn");
+              resetInput();
+              return;
+            }
+
+            if (labelSpan) labelSpan.textContent = "⏳ Subiendo...";
+            if (labelEl) labelEl.style.pointerEvents = "none";
             try {
-              const entry = await getPhotoEntryForSave(CURRENT_SITE, sec, key, idx, photoUrl);
-              const result = await shareOrDownloadBlob(
-                entry.blob,
-                entry.fileName,
-                "Foto " + String(CURRENT_SITE || "") + " - " + key
-              );
-              if (result === "shared") {
-                toast("Menú de compartir abierto ✓", "ok");
-              } else if (result === "downloaded") {
-                toast("Foto descargada: " + entry.fileName, "ok");
+              const base64 = await fileToBase64(file);
+              const safeName = sanitizeFileName(file.name || ("archivo_" + Date.now()));
+              const res = await api(ACTIONS.uploadPhoto, {
+                siteId: CURRENT_SITE,
+                secId: sec,
+                key: key + "_file",
+                fileName: safeName,
+                mimeType: file.type || "application/octet-stream",
+                base64: base64,
+                folderId: DRIVE_FOLDER_val
+              });
+              if (!data) data = {};
+              if (data[sec] === undefined) data[sec] = {};
+              const arr = getItemFiles(data, sec, key).slice();
+              arr.push({ name: safeName, url: res.url, type: file.type || "" });
+              data[sec][key + "_files"] = arr;
+              if (listEl) listEl.innerHTML = attachmentListHtml(arr, sec, key);
+              bindFileDeleteButtons();
+              try {
+                await persistChecklist(data);
+                toast("Archivo adjuntado ✓", "ok");
+              } catch (saveErr) {
+                toast("Archivo subido a Drive, pero no se pudo guardar en la hoja. Presiona 'Guardar Checklist'.", "warn");
               }
             } catch (err) {
-              toast("No se pudo compartir la foto: " + (err && err.message ? err.message : err), "err");
-              if (photoUrl) window.open(photoUrl, "_blank", "noopener");
+              toast("Error subiendo archivo: " + (err && err.message ? err.message : err), "err");
             } finally {
-              btn.disabled = false;
-              btn.textContent = originalLabel;
+              if (labelSpan) labelSpan.textContent = originalLabel;
+              if (labelEl) labelEl.style.pointerEvents = "";
+              resetInput();
             }
           });
         });
+
+        // Quitar un archivo adjunto del checklist (no lo borra de Drive).
+        function bindFileDeleteButtons() {
+          $$("#checklistContent .chk-file-del").forEach(btn => {
+            if (btn.dataset.bound === "1") return;
+            btn.dataset.bound = "1";
+            btn.addEventListener("click", async () => {
+              const sec = btn.dataset.delSec;
+              const key = btn.dataset.delKey;
+              const idx = parseInt(btn.dataset.delIdx, 10);
+              const arr = getItemFiles(data, sec, key).slice();
+              if (!(idx >= 0) || idx >= arr.length) return;
+              arr.splice(idx, 1);
+              if (!data) data = {};
+              if (data[sec] === undefined) data[sec] = {};
+              data[sec][key + "_files"] = arr;
+              const item = btn.closest(".chk-item");
+              const listEl = item ? item.querySelector(".chk-file-list") : null;
+              if (listEl) listEl.innerHTML = attachmentListHtml(arr, sec, key);
+              bindFileDeleteButtons();
+              try {
+                await persistChecklist(data);
+                toast("Archivo quitado del checklist (sigue en Drive)", "ok");
+              } catch (saveErr) {
+                toast("No se pudo guardar el cambio: " + (saveErr && saveErr.message ? saveErr.message : saveErr), "err");
+              }
+            });
+          });
+        }
+        bindFileDeleteButtons();
 
         $$("#checklistContent input[type=file][data-photo-sec]").forEach(el => {
           el.addEventListener("change", async e => {
@@ -2151,8 +2310,6 @@
               cachePhotoBlob(photoCacheKey(CURRENT_SITE, sec, key, idx), base64, fileName);
               const saveBtnEarly = slot ? slot.querySelector(".chk-save-btn") : null;
               if (saveBtnEarly) saveBtnEarly.style.display = "inline-flex";
-              const shareBtnEarly = slot ? slot.querySelector(".chk-share-btn") : null;
-              if (shareBtnEarly && supportsFileShare()) shareBtnEarly.style.display = "inline-flex";
 
               const res = await api(ACTIONS.uploadPhoto, {
                 siteId:   CURRENT_SITE,
@@ -2458,6 +2615,7 @@
             list.forEach(sub => {
               const checked = data[sub.key] === true || (data[sec.id] && data[sec.id][sub.key] === true);
               const obs = (data[sec.id] && data[sec.id][sub.key + "_obs"]) || data[sub.key + "_obs"] || "";
+              const files = getItemFiles(data, sec.id, sub.key);
               // Recopilar todas las URLs válidas: formato antiguo + nuevo (_url1, _url2, _url3)
               const photoUrls = [];
               ["_url", "_url1", "_url2", "_url3"].forEach(suf => {
@@ -2470,10 +2628,17 @@
               const linksHtml = uniqueUrls.length
                 ? uniqueUrls.map(u => '<a class="btn ghost sm" href="' + esc(u) + '" target="_blank" rel="noopener" style="font-size:12px;border-color:var(--pri);color:var(--tx);background:var(--pri-soft)">Ver foto</a>').join(" ")
                 : '<button class="btn ghost sm" type="button" disabled title="No existe fotografía registrada" style="font-size:12px;opacity:.4;cursor:not-allowed">Ver foto</button>';
+              const fileLinksHtml = files.length
+                ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+                    files.map(f => '<a class="btn ghost sm" href="' + esc(f.url) + '" target="_blank" rel="noopener" style="font-size:12px">' +
+                      attachmentIcon(f) + ' ' + esc(f.name) + '</a>').join(" ") +
+                  '</div>'
+                : '';
               rowsHtml += '<div class="rep-row">' +
                 '<div style="flex:1;min-width:200px">' +
                   '<div>' + (checked ? '<span style="color:var(--ok);font-weight:700">✓</span> ' : '• ') + esc(sub.label) + '</div>' +
                   (obs ? '<div style="color:var(--mut);font-size:12px;margin-top:4px">Obs: ' + esc(obs) + '</div>' : '') +
+                  fileLinksHtml +
                 '</div>' +
                 '<div style="display:flex;gap:6px;flex-wrap:wrap">' + linksHtml + '</div>' +
                 '</div>';
@@ -2656,7 +2821,7 @@
       if (!rep || !rep.id) { toast("No hay datos del sitio para imprimir", "warn"); return; }
 
       const data = rep.checklistData || {};
-      let totalItems = 0, totalChecked = 0, totalPhotos = 0;
+      let totalItems = 0, totalChecked = 0, totalPhotos = 0, totalFiles = 0;
       let sectionsHtml = "";
       let photoSectionsHtml = "";
 
@@ -2668,19 +2833,27 @@
           list.forEach(sub => {
             const checked = data[sub.key] === true || (data[sec.id] && data[sec.id][sub.key] === true);
             const obs = (data[sec.id] && data[sec.id][sub.key + "_obs"]) || data[sub.key + "_obs"] || "";
+            const files = getItemFiles(data, sec.id, sub.key);
             const urls = [];
             ["_url", "_url1", "_url2", "_url3"].forEach(suf => {
               const u = (data[sec.id] && data[sec.id][sub.key + suf]) || data[sub.key + suf] || "";
               if (isValidPhotoUrl(u) && urls.indexOf(u.trim()) === -1) urls.push(u.trim());
             });
-            if (!checked && !obs && !urls.length) return;
+            if (!checked && !obs && !urls.length && !files.length) return;
             totalItems++;
             if (checked) totalChecked++;
             totalPhotos += urls.length;
+            totalFiles += files.length;
             rows += '<tr>' +
               '<td>' + esc(sub.label) + '</td>' +
               '<td class="c">' + (checked ? "Sí" : "No") + '</td>' +
-              '<td>' + (obs ? esc(obs) : "—") + '</td>' +
+              '<td>' + (obs ? esc(obs) : "—") +
+                (files.length
+                  ? '<div class="print-files">📎 ' + files.map(f =>
+                      '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.name) + '</a>'
+                    ).join(", ") + '</div>'
+                  : '') +
+              '</td>' +
               '<td class="c">' + urls.length + '</td>' +
             '</tr>';
 
@@ -2732,6 +2905,7 @@
         '<div><span>Ítems registrados:</span> <b>' + totalItems + '</b></div>' +
         '<div><span>Ítems conformes:</span> <b>' + totalChecked + '</b></div>' +
         '<div><span>Fotografías registradas:</span> <b>' + totalPhotos + '</b></div>' +
+        '<div><span>Archivos adjuntos:</span> <b>' + totalFiles + '</b></div>' +
         '<div><span>Avance:</span> <b>' + (totalItems ? Math.round((totalChecked / totalItems) * 100) : 0) + '%</b></div>' +
       '</div>';
 
