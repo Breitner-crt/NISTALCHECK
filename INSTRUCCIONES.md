@@ -145,9 +145,12 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   - Subir **hasta 3 fotos** (cámara del móvil o archivo). Se comprimen, se suben a
     Drive y se guardan automáticamente en la hoja `Checklist`.
   - Escribir una **observación**.
-  - **💾 Guardar**: aparece cuando el ítem ya tiene foto. En el celular abre el menú
-    nativo para **guardar la foto en Galería/Fotos** o compartirla; en PC descarga
-    el JPG. La foto guardada es la copia **con marca de agua**.
+  - **💾 Guardar**: aparece cuando el ítem ya tiene foto. Descarga directamente el
+    JPG al celular (carpeta *Descargas* o *Archivos*) o al PC, sin abrir el menú de
+    compartir. La foto descargada es la copia **con marca de agua**.
+  - **📤 Compartir** (solo si el dispositivo lo admite): abre el menú nativo para
+    enviar la foto por WhatsApp, correo, etc. En iPhone también permite **Guardar
+    imagen** en Fotos.
   - Barra de avance global y contador por sección.
 
 ### `admin` / `boss` (jefe)
@@ -193,17 +196,22 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
     servicio de nombres, se muestran fecha/hora y coordenadas.
   - Solo aplica a fotos nuevas; las ya subidas no se modifican.
   - La ubicación requiere HTTPS (Vercel lo cumple) y funciona mejor al aire libre.
-- **Guardar la foto en el celular**: el botón **💾 Guardar** de cada foto:
-  - En celular usa el **menú de compartir** del sistema (`navigator.share`): elige
-    "Guardar imagen" (iPhone) o "Guardar en Galería/Fotos" (Android). Si el navegador
-    no lo soporta, descarga el JPG (en Android va a *Descargas*; en iPhone a *Archivos*).
-  - En PC descarga directamente el JPG.
-  - Las fotos recién subidas se guardan en memoria (con marca de agua) para ese botón.
-    Las fotos ya existentes se traen de Drive mediante la acción `get_photo_data` de
-    `Code.gs`, por lo que necesitas haber pegado el `Code.gs` actualizado y creado una
-    **Nueva versión** del despliegue.
-  - El navegador no puede escribir en la galería de forma silenciosa; siempre requiere
-    que el usuario elija guardar/compartir en el menú del sistema.
+- **Guardar la foto en el celular**: cada foto tiene dos botones:
+  - **💾 Guardar**: descarga directamente el JPG con marca de agua al teléfono
+    (en Android suele quedar en *Descargas*; en iPhone en *Archivos → Descargas*).
+    La galería del teléfono suele mostrar las imágenes de *Descargas* en un álbum
+    llamado "Descargas" / "Downloads".
+  - **📤 Compartir**: abre el menú nativo del sistema para enviar la foto por
+    WhatsApp u otras apps. En iPhone, dentro de ese menú, está **Guardar imagen**
+    para copiarla directamente a Fotos.
+  - Las fotos recién subidas se guardan en memoria (con marca de agua) para estos
+    botones. Las fotos ya existentes se traen de Drive mediante la acción
+    `get_photo_data` de `Code.gs`, por lo que necesitas haber pegado el `Code.gs`
+    actualizado y creado una **Nueva versión** del despliegue.
+  - Limitación del navegador: una página web no puede escribir de forma silenciosa
+    en la Galería/Fotos del teléfono; siempre se descarga al almacenamiento o se
+    usa el menú de compartir/compartir del sistema. Para guardar automáticamente en
+    la galería haría falta una app nativa instalada.
 - Cada subida guarda la URL pública en la hoja `Checklist`, por lo que las fotos
   siguen visibles al recargar o desde otro dispositivo.
 - Se recomienda conexión estable; en campo conviene subir las fotos al final de cada ítem.
@@ -220,6 +228,7 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 | No puedo iniciar sesión | El usuario debe existir en la columna A de `Usuarios` (no el encabezado). |
 | Las fotos no suben | Ejecuta `autorizarDrive()` desde el editor de Apps Script y acepta permisos. |
 | "Guardar" falla en fotos ya existentes | Pega el `Code.gs` actualizado y crea una **Nueva versión** del despliegue (acción `get_photo_data`). |
+| La foto no aparece en la Galería/Fotos | Revisa la carpeta *Descargas* / *Archivos → Descargas* del teléfono. Si estás en iPhone y quieres copiarla a Fotos, usa **📤 Compartir → Guardar imagen**. |
 | El menú aparece vacío | El rol del usuario debe ser `user`, `admin` o `boss`. |
 
 ---
