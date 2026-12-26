@@ -142,22 +142,26 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 
   Cada ítem muestra una tarjeta ordenada con:
   - Marcar **"Fotografía tomada"**.
-  - Iconos de acción: **📷 1/2/3** (tomar o cambiar hasta 3 fotos con la
-    cámara del móvil o archivo), **📎** (subir archivo: video, PDF o JPG) y,
-    por cada foto o archivo ya cargado, **👁 Ver** y **⬇️ Descargar**.
-  - Las fotos se comprimen, se suben a Drive y se guardan automáticamente en la
-    hoja `Checklist`. Cada foto descargada desde **⬇️** es el JPG con marca de
-    agua; los archivos adjuntos se descargan tal cual (sin abrir el menú de
-    compartir).
+  - Iconos de acción: **📷 1/2/3**, que sirven tanto para **tomar una foto**
+    como para **elegir un archivo del dispositivo** (foto, video o PDF), y por
+    cada foto o archivo ya cargado, **👁 Ver** y **⬇️ Descargar**. No hay un
+    icono aparte de subir archivo.
+  - Si eliges una **imagen** (cámara o galería), se comprime, se le pone la
+    marca de agua y se sube como fotografía del slot correspondiente. Si eliges
+    un **video o PDF**, se adjunta tal cual al ítem (máx. 3 archivos, 25 MB cada
+    uno).
+  - Las fotos se suben a Drive y se guardan automáticamente en la hoja
+    `Checklist`. Cada foto descargada desde **⬇️** es el JPG con marca de agua;
+    los archivos adjuntos se descargan tal cual (sin abrir el menú de compartir).
   - **👁 Ver** abre un visor integrado que sirve para fotos, JPG, video y PDF.
     Incluye un botón **Abrir en Drive** como respaldo.
   - **Escribir una observación**.
   - Barra de avance global y contador por sección.
 
-  > El icono **📎** es el único botón para subir archivos (no hay un bloque
-  > adicional de "Subir archivo"). Acepta video, PDF o JPG, máximo **3 archivos
-  > por ítem** y **25 MB cada uno**. El botón **✕** de cada adjunto lo quita del
-  > checklist, pero **no lo borra de Drive**.
+  > El mismo icono **📷** permite tomar fotos o seleccionar archivos para subir.
+  > Los adjuntos aceptan video, PDF o JPG, máximo **3 archivos por ítem** y
+  > **25 MB cada uno**. El botón **✕** de cada adjunto lo quita del checklist,
+  > pero **no lo borra de Drive**.
 
 ### `admin` / `boss` (jefe)
 - **Ven todos los sitios**, sin importar quién los creó.
@@ -221,9 +225,10 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   visor integrado; si el archivo no se puede previsualizar, ofrece **Abrir en
   Drive**. Para videos y PDF conviene que la carpeta de Drive esté compartida como
   **"Cualquiera con el enlace"**; si no, el visor usa el respaldo de Drive.
-- **Archivos adjuntos (video, PDF o JPG)**: se suben con el icono **📎** de cada
-  ítem (el mismo juego de iconos de la tarjeta):
-  - Acepta video (`mp4`, `mov`, etc.), PDF y JPG.
+- **Archivos adjuntos (video, PDF o JPG)**: se eligen desde el mismo icono
+  **📷** de cada ítem (no hay botón aparte de subir archivos):
+  - Acepta video (`mp4`, `mov`, etc.), PDF y fotos/JPG. Las imágenes se procesan
+    como fotografías con marca de agua; los videos y PDF se adjuntan sin cambios.
   - Máximo **3 archivos por ítem** y **25 MB por archivo**. Los videos muy largos
     pueden superar el límite; se recomienda subir clips cortos.
   - Se guardan en la misma carpeta de Drive del sitio (usando la acción existente
@@ -253,7 +258,7 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 | "Guardar"/"Descargar" falla en fotos ya existentes | Pega el `Code.gs` actualizado y crea una **Nueva versión** del despliegue (acción `get_photo_data`). |
 | El visor o la descarga de un video/PDF no funcionan | Pega el `Code.gs` actualizado y crea una **Nueva versión**; sin eso el visor usa el respaldo de Drive y la carpeta debe estar compartida como "Cualquiera con el enlace". |
 | La foto no aparece en la Galería/Fotos | Revisa la carpeta *Descargas* / *Archivos → Descargas* del teléfono. |
-| No sube un archivo adjunto | Verifica que sea video, PDF o JPG, que no supere 25 MB y que no haya más de 3 archivos en ese ítem. |
+| No sube un archivo adjunto | Verifica que sea foto, video, PDF o JPG, que no supere 25 MB y que no haya más de 3 archivos en ese ítem. |
 | El archivo adjunto no aparece en el PDF | El PDF muestra el nombre como enlace en la tabla del checklist; el archivo completo está en Drive. |
 | El menú aparece vacío | El rol del usuario debe ser `user`, `admin` o `boss`. |
 

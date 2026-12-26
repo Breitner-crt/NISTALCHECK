@@ -580,8 +580,6 @@
       .chk-photo-btn:hover { color:var(--tx) }
       .chk-photo-btn.has-file { border-style:solid; border-color:var(--pri); color:var(--tx); background:var(--pri-soft) }
       .chk-slot-num { font-size:10px; font-weight:700; line-height:1 }
-      .chk-upload-btn { border-style:dashed; color:var(--mut) }
-      .chk-upload-btn:hover { color:var(--tx) }
 
       /* Fotos y archivos adjuntos del ítem en una sola lista ordenada */
       .chk-media { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:18px }
@@ -1327,6 +1325,8 @@
     const MAX_ITEM_FILES = 3;
     const MAX_FILE_MB = 25;
     const FILE_ACCEPT = "video/*,application/pdf,image/jpeg,.jpg,.jpeg";
+    // El icono de cámara sirve también para elegir archivos desde el dispositivo.
+    const PHOTO_FILE_ACCEPT = "image/*,video/*,application/pdf,.jpg,.jpeg";
 
     function attachmentKind(f) {
       const t = String((f && f.type) || "").toLowerCase();
@@ -2088,16 +2088,17 @@
       const photoSlots = getItemPhotoSlots(data, secId, key);
       const hasPhoto = i => photoSlots.some(p => p.idx === i);
 
-      // Iconos para tomar/cambiar hasta 3 fotografías
+      // Iconos de cámara: el mismo icono permite tomar una fotografía o elegir
+      // un archivo (foto, video, PDF o JPG) para subirlo al ítem.
       let photoInputsHtml = "";
       for (let i = 1; i <= 3; i++) {
         const has = hasPhoto(i);
         photoInputsHtml +=
           '<label class="chk-icon-btn chk-photo-btn ' + (has ? 'has-file' : '') + '"' +
-            ' title="' + (has ? 'Cambiar fotografía ' : 'Tomar fotografía ') + i + '"' +
-            ' aria-label="' + (has ? 'Cambiar fotografía ' : 'Tomar fotografía ') + i + '">' +
+            ' title="' + (has ? 'Cambiar foto o archivo ' : 'Tomar foto o subir archivo ') + i + '"' +
+            ' aria-label="' + (has ? 'Cambiar foto o archivo ' : 'Tomar foto o subir archivo ') + i + '">' +
             '<span class="chk-photo-ico">📷</span><span class="chk-slot-num">' + i + '</span>' +
-            '<input type="file" accept="image/*" capture="environment"' +
+            '<input type="file" accept="' + PHOTO_FILE_ACCEPT + '"' +
               ' data-photo-sec="' + esc(secId) + '"' +
               ' data-photo-key="' + esc(key) + '"' +
               ' data-photo-idx="' + i + '"' +
@@ -2105,21 +2106,11 @@
           '</label>';
       }
 
-      // Un solo icono para subir archivos (video, PDF o JPG)
-      const uploadInputHtml =
-        '<label class="chk-icon-btn chk-upload-btn"' +
-          ' title="Subir archivo (video, PDF o JPG · máx. ' + MAX_ITEM_FILES + ' · ' + MAX_FILE_MB + ' MB c/u)"' +
-          ' aria-label="Subir archivo">' +
-          '<span class="chk-upload-ico">📎</span>' +
-          '<input type="file" accept="' + FILE_ACCEPT + '"' +
-            ' data-file-sec="' + esc(secId) + '" data-file-key="' + esc(key) + '" hidden>' +
-        '</label>';
-
       return '<div class="chk-item ' + (isChecked ? 'done' : '') + '" data-item-sec="' + esc(secId) + '" data-item-key="' + esc(key) + '">' +
         '<div class="chk-item-title">' + esc(label) + '</div>' +
         '<div class="chk-actions">' +
           '<label class="chk-toggle"><input type="checkbox" data-sec="' + esc(secId) + '" data-key="' + esc(key) + '" ' + (isChecked ? "checked" : "") + '> <span>Fotografía tomada</span></label>' +
-          '<div class="chk-tools">' + photoInputsHtml + uploadInputHtml + '</div>' +
+          '<div class="chk-tools">' + photoInputsHtml + '</div>' +
         '</div>' +
         '<div class="chk-media" data-media-sec="' + esc(secId) + '" data-media-key="' + esc(key) + '">' + chkMediaListHtml(secId, key, data) + '</div>' +
         '<div><input type="text" class="in" data-obs-sec="' + esc(secId) + '" data-obs-key="' + esc(key) + '" value="' + esc(obsVal) + '" placeholder="Observación (opcional)..." style="font-size:13px"></div>' +
@@ -2422,72 +2413,52 @@
           });
         }
 
-        // Icono "📎" (subir archivo): adjunta video, PDF o JPG al ítem (máx. 3,
-        // 25 MB cada uno), lo sube a Drive y guarda el enlace en el checklist.
-        $$("#checklistContent input[type=file][data-file-sec]").forEach(el => {
-          el.addEventListener("change", async e => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const sec = e.target.dataset.fileSec;
-            const key = e.target.dataset.fileKey;
-            const item = e.target.closest(".chk-item");
-            const uploadLabel = e.target.closest(".chk-upload-btn");
-            const uploadIco = uploadLabel ? uploadLabel.querySelector(".chk-upload-ico") : null;
-            const originalIcon = uploadIco ? uploadIco.textContent : "📎";
-            const resetInput = () => { try { e.target.value = ""; } catch (ignore) { } };
-
-            const currentFiles = getItemFiles(data, sec, key);
-            if (currentFiles.length >= MAX_ITEM_FILES) {
-              toast("Máximo " + MAX_ITEM_FILES + " archivos por ítem", "warn");
-              resetInput();
-              return;
-            }
-            if (!isValidAttachment(file)) {
-              toast("Solo se permiten archivos de video, PDF o JPG", "warn");
-              resetInput();
-              return;
-            }
-            if (file.size > MAX_FILE_MB * 1024 * 1024) {
-              toast("El archivo supera " + MAX_FILE_MB + " MB. Elige uno más pequeño.", "warn");
-              resetInput();
-              return;
-            }
-
-            if (uploadIco) uploadIco.textContent = "⏳";
-            if (uploadLabel) uploadLabel.classList.add("uploading");
+        // Sube un archivo adjunto (video, PDF o JPG) elegido desde el mismo
+        // icono de cámara. Máximo 3 archivos por ítem, 25 MB cada uno.
+        async function uploadAttachmentFile(file, sec, key, item) {
+          const currentFiles = getItemFiles(data, sec, key);
+          if (currentFiles.length >= MAX_ITEM_FILES) {
+            toast("Máximo " + MAX_ITEM_FILES + " archivos por ítem", "warn");
+            return false;
+          }
+          if (!isValidAttachment(file)) {
+            toast("Solo se permiten fotos, video, PDF o JPG", "warn");
+            return false;
+          }
+          if (file.size > MAX_FILE_MB * 1024 * 1024) {
+            toast("El archivo supera " + MAX_FILE_MB + " MB. Elige uno más pequeño.", "warn");
+            return false;
+          }
+          try {
+            const base64 = await fileToBase64(file);
+            const safeName = sanitizeFileName(file.name || ("archivo_" + Date.now()));
+            const res = await api(ACTIONS.uploadPhoto, {
+              siteId: CURRENT_SITE,
+              secId: sec,
+              key: key + "_file",
+              fileName: safeName,
+              mimeType: file.type || "application/octet-stream",
+              base64: base64,
+              folderId: DRIVE_FOLDER_val
+            });
+            if (!data) data = {};
+            if (data[sec] === undefined) data[sec] = {};
+            const arr = getItemFiles(data, sec, key).slice();
+            arr.push({ name: safeName, url: res.url, type: file.type || "" });
+            data[sec][key + "_files"] = arr;
+            refreshItemMedia(item, sec, key);
             try {
-              const base64 = await fileToBase64(file);
-              const safeName = sanitizeFileName(file.name || ("archivo_" + Date.now()));
-              const res = await api(ACTIONS.uploadPhoto, {
-                siteId: CURRENT_SITE,
-                secId: sec,
-                key: key + "_file",
-                fileName: safeName,
-                mimeType: file.type || "application/octet-stream",
-                base64: base64,
-                folderId: DRIVE_FOLDER_val
-              });
-              if (!data) data = {};
-              if (data[sec] === undefined) data[sec] = {};
-              const arr = getItemFiles(data, sec, key).slice();
-              arr.push({ name: safeName, url: res.url, type: file.type || "" });
-              data[sec][key + "_files"] = arr;
-              refreshItemMedia(item, sec, key);
-              try {
-                await persistChecklist(data);
-                toast("Archivo adjuntado ✓", "ok");
-              } catch (saveErr) {
-                toast("Archivo subido a Drive, pero no se pudo guardar en la hoja. Presiona 'Guardar Checklist'.", "warn");
-              }
-            } catch (err) {
-              toast("Error subiendo archivo: " + (err && err.message ? err.message : err), "err");
-            } finally {
-              if (uploadIco) uploadIco.textContent = originalIcon;
-              if (uploadLabel) uploadLabel.classList.remove("uploading");
-              resetInput();
+              await persistChecklist(data);
+              toast("Archivo adjuntado ✓", "ok");
+            } catch (saveErr) {
+              toast("Archivo subido a Drive, pero no se pudo guardar en la hoja. Presiona 'Guardar Checklist'.", "warn");
             }
-          });
-        });
+            return true;
+          } catch (err) {
+            toast("Error subiendo archivo: " + (err && err.message ? err.message : err), "err");
+            return false;
+          }
+        }
 
         // Quitar un archivo adjunto del checklist (no lo borra de Drive).
         function bindFileDeleteButtons(scope) {
@@ -2533,6 +2504,30 @@
             const photoLabel = e.target.closest(".chk-photo-btn");
             const photoIco = photoLabel ? photoLabel.querySelector(".chk-photo-ico") : null;
             const originalIcon = photoIco ? photoIco.textContent : "📷";
+            const resetInput = () => { try { e.target.value = ""; } catch (ignore) { } };
+
+            // El mismo icono de cámara acepta fotos o archivos (video, PDF, JPG).
+            // Si no es una imagen, se guarda como archivo adjunto del ítem.
+            const isImageFile = String(file.type || "").toLowerCase().indexOf("image/") === 0 ||
+              /\.(jpg|jpeg|png|gif|webp|heic|heif)(\?|$)/i.test(file.name || "");
+            if (!isImageFile) {
+              if (attachmentKind(file) === "file" || !isValidAttachment(file)) {
+                toast("Solo se permiten fotos, video, PDF o JPG", "warn");
+                resetInput();
+                return;
+              }
+              if (photoIco) photoIco.textContent = "⏳";
+              if (photoLabel) photoLabel.classList.add("uploading");
+              try {
+                await uploadAttachmentFile(file, sec, key, card);
+              } finally {
+                if (photoIco) photoIco.textContent = originalIcon;
+                if (photoLabel) photoLabel.classList.remove("uploading");
+                resetInput();
+              }
+              return;
+            }
+
             if (photoIco) photoIco.textContent = "⏳";
             if (photoLabel) photoLabel.classList.add("uploading");
 
@@ -2600,7 +2595,7 @@
               if (photoIco) photoIco.textContent = originalIcon;
               if (photoLabel) photoLabel.classList.remove("uploading");
               // Permite volver a seleccionar el mismo archivo (reemplazo o reintento)
-              try { e.target.value = ""; } catch (ignore) { }
+              resetInput();
             }
           });
         });
