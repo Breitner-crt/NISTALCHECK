@@ -510,8 +510,8 @@ function uploadPhoto(payload) {
   });
 }
 
-// Devuelve el contenido de una foto de Drive en base64 para que el celular
-// pueda guardarla o compartirla (evita problemas de CORS desde el navegador).
+// Devuelve el contenido de un archivo de Drive en base64 para que la app pueda
+// visualizarlo o descargarlo (fotos, JPG, video o PDF) sin problemas de CORS.
 function getPhotoData(payload) {
   var url = String(payload.url || "").trim();
   var fileId = String(payload.fileId || "").trim();
@@ -519,16 +519,17 @@ function getPhotoData(payload) {
     var m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
     if (m) fileId = m[1];
   }
-  if (!fileId) return createCorsResponse({error: "Enlace de foto inválido."});
+  if (!fileId) return createCorsResponse({error: "Enlace de archivo inválido."});
   var file = DriveApp.getFileById(fileId);
   var blob = file.getBlob();
-  var mime = blob.getContentType() || "";
-  if (mime.indexOf("image/") !== 0) {
-    return createCorsResponse({error: "El archivo no es una imagen."});
+  var mime = blob.getContentType() || "application/octet-stream";
+  var bytes = blob.getBytes();
+  if (bytes.length > 26 * 1024 * 1024) {
+    return createCorsResponse({error: "El archivo supera el límite de descarga (25 MB)."});
   }
   return createCorsResponse({
     success: true,
-    base64: Utilities.base64Encode(blob.getBytes()),
+    base64: Utilities.base64Encode(bytes),
     mimeType: mime,
     name: file.getName()
   });

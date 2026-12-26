@@ -140,27 +140,32 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   7. Condiciones no concluyentes (SOW 14)
   8. Mediciones extras
 
-  Cada ítem permite:
-  - Marcar **"Fotografía tomada"**
-  - Subir **hasta 3 fotos** (cámara del móvil o archivo). Se comprimen, se suben a
-    Drive y se guardan automáticamente en la hoja `Checklist`.
-  - Escribir una **observación**.
-  - **💾 Guardar**: aparece cuando el ítem ya tiene foto. Descarga directamente el
-    JPG al celular (carpeta *Descargas* o *Archivos*) o al PC, sin abrir el menú de
-    compartir. La foto descargada es la copia **con marca de agua**.
-  - **📎 Subir archivo**: adjunta al ítem un archivo de **video, PDF o JPG**
-    (máx. **3 archivos por ítem**, **25 MB cada uno**). Se sube a Drive y se guarda
-    el enlace en la hoja `Checklist`; aparece como enlace en el ítem y en el reporte.
-    El botón **✕** lo quita del checklist (el archivo sigue en Drive).
+  Cada ítem muestra una tarjeta ordenada con:
+  - Marcar **"Fotografía tomada"**.
+  - Iconos de acción: **📷 1/2/3** (tomar o cambiar hasta 3 fotos con la
+    cámara del móvil o archivo), **📎** (subir archivo: video, PDF o JPG) y,
+    por cada foto o archivo ya cargado, **👁 Ver** y **⬇️ Descargar**.
+  - Las fotos se comprimen, se suben a Drive y se guardan automáticamente en la
+    hoja `Checklist`. Cada foto descargada desde **⬇️** es el JPG con marca de
+    agua; los archivos adjuntos se descargan tal cual (sin abrir el menú de
+    compartir).
+  - **👁 Ver** abre un visor integrado que sirve para fotos, JPG, video y PDF.
+    Incluye un botón **Abrir en Drive** como respaldo.
+  - **Escribir una observación**.
   - Barra de avance global y contador por sección.
+
+  > El icono **📎** es el único botón para subir archivos (no hay un bloque
+  > adicional de "Subir archivo"). Acepta video, PDF o JPG, máximo **3 archivos
+  > por ítem** y **25 MB cada uno**. El botón **✕** de cada adjunto lo quita del
+  > checklist, pero **no lo borra de Drive**.
 
 ### `admin` / `boss` (jefe)
 - **Ven todos los sitios**, sin importar quién los creó.
 - **Reporte de Sitios**: tarjetas con todos los sitios, búsqueda y filtro por estado,
   estadísticas (total, con levantamiento, aprobados, pendientes).
-- **Ver Reporte**: detalle del levantamiento, enlaces a las fotos en Drive, enlaces
-  a los archivos adjuntos (video, PDF o JPG) y **dictamen** (Pendiente / Aprobado /
-  Rechazado) con observaciones.
+- **Ver Reporte**: detalle del levantamiento, botones **👁 Ver** para fotos y
+  archivos adjuntos (video, PDF o JPG) en el visor integrado y **dictamen**
+  (Pendiente / Aprobado / Rechazado) con observaciones.
 
 ### Reporte PDF (ambos roles)
 - En **Sitios** (`user`) y en **Reporte de Sitios** (`admin` / `boss`) hay un botón
@@ -200,9 +205,9 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
     servicio de nombres, se muestran fecha/hora y coordenadas.
   - Solo aplica a fotos nuevas; las ya subidas no se modifican.
   - La ubicación requiere HTTPS (Vercel lo cumple) y funciona mejor al aire libre.
-- **Guardar la foto en el celular**: cada foto tiene el botón **💾 Guardar**, que
-  descarga directamente el JPG con marca de agua al teléfono (en Android suele quedar
-  en *Descargas*; en iPhone en *Archivos → Descargas*). La galería del teléfono suele
+- **Descargar fotos al celular**: cada foto tiene el icono **⬇️**, que descarga
+  directamente el JPG con marca de agua al teléfono (en Android suele quedar en
+  *Descargas*; en iPhone en *Archivos → Descargas*). La galería del teléfono suele
   mostrar las imágenes de *Descargas* en un álbum llamado "Descargas" / "Downloads".
   - Las fotos recién subidas se guardan en memoria (con marca de agua) para este
     botón. Las fotos ya existentes se traen de Drive mediante la acción
@@ -211,16 +216,24 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   - Limitación del navegador: una página web no puede escribir de forma silenciosa
     en la Galería/Fotos del teléfono; el archivo se descarga al almacenamiento. Para
     guardar automáticamente en la galería haría falta una app nativa instalada.
-- **Archivos adjuntos (video, PDF o JPG)**: cada ítem tiene el botón
-  **📎 Subir archivo**:
+- **Visor (👁 Ver)**: funciona para cualquier archivo del ítem (foto, JPG, video o
+  PDF). En el checklist y en el detalle del reporte, el botón **👁 Ver** abre un
+  visor integrado; si el archivo no se puede previsualizar, ofrece **Abrir en
+  Drive**. Para videos y PDF conviene que la carpeta de Drive esté compartida como
+  **"Cualquiera con el enlace"**; si no, el visor usa el respaldo de Drive.
+- **Archivos adjuntos (video, PDF o JPG)**: se suben con el icono **📎** de cada
+  ítem (el mismo juego de iconos de la tarjeta):
   - Acepta video (`mp4`, `mov`, etc.), PDF y JPG.
   - Máximo **3 archivos por ítem** y **25 MB por archivo**. Los videos muy largos
     pueden superar el límite; se recomienda subir clips cortos.
   - Se guardan en la misma carpeta de Drive del sitio (usando la acción existente
     `upload_photo`) y su enlace queda en el checklist, por lo que persisten al
     recargar y se ven en el reporte y en el PDF.
-  - El botón **✕** quita el enlace del checklist, pero **no borra el archivo de
-    Drive** (se puede borrar manualmente desde Drive si se desea).
+  - Cada adjunto muestra **👁 Ver**, **⬇️ Descargar** y **✕**. **✕** quita el enlace
+    del checklist, pero **no borra el archivo de Drive** (se puede borrar
+    manualmente desde Drive si se desea). **⬇️** descarga el archivo original a
+    través de Apps Script; si el despliegue aún no tiene la versión actualizada de
+    `get_photo_data`, se abre la descarga directa de Drive como respaldo.
   - Los archivos adjuntos no llevan marca de agua ni se comprimen; se suben tal cual.
 - Cada subida guarda la URL pública en la hoja `Checklist`, por lo que las fotos
   siguen visibles al recargar o desde otro dispositivo.
@@ -237,7 +250,8 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 | No aparecen los sitios | Revisa que la hoja `Sitios` tenga los 7 encabezados obligatorios (A–G) y, si usas permisos, la columna H `usuario`. |
 | No puedo iniciar sesión | El usuario debe existir en la columna A de `Usuarios` (no el encabezado). |
 | Las fotos no suben | Ejecuta `autorizarDrive()` desde el editor de Apps Script y acepta permisos. |
-| "Guardar" falla en fotos ya existentes | Pega el `Code.gs` actualizado y crea una **Nueva versión** del despliegue (acción `get_photo_data`). |
+| "Guardar"/"Descargar" falla en fotos ya existentes | Pega el `Code.gs` actualizado y crea una **Nueva versión** del despliegue (acción `get_photo_data`). |
+| El visor o la descarga de un video/PDF no funcionan | Pega el `Code.gs` actualizado y crea una **Nueva versión**; sin eso el visor usa el respaldo de Drive y la carpeta debe estar compartida como "Cualquiera con el enlace". |
 | La foto no aparece en la Galería/Fotos | Revisa la carpeta *Descargas* / *Archivos → Descargas* del teléfono. |
 | No sube un archivo adjunto | Verifica que sea video, PDF o JPG, que no supere 25 MB y que no haya más de 3 archivos en ese ítem. |
 | El archivo adjunto no aparece en el PDF | El PDF muestra el nombre como enlace en la tabla del checklist; el archivo completo está en Drive. |
