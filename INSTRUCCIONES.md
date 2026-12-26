@@ -153,6 +153,7 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
     marca de agua y se sube como fotografía del slot correspondiente. Si eliges
     un **video o PDF**, se adjunta tal cual al ítem (máx. 3 archivos, 25 MB cada
     uno).
+  - Todo el contenido de la tarjeta está **alineado a la izquierda**.
   - Las fotos se suben a Drive y se guardan automáticamente en la hoja
     `Checklist`. Cada foto descargada desde **⬇️** es el JPG con marca de agua;
     los archivos adjuntos se descargan tal cual (sin abrir el menú de compartir).

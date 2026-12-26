@@ -557,7 +557,7 @@
       }
       .chk-item.done { border-color:rgba(22,163,74,.45); background:#f2fdf6 }
       .chk-item-title { font-size:13.5px; font-weight:600; line-height:1.45; color:var(--tx) }
-      .chk-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+      .chk-actions { display:flex; flex-direction:column; align-items:flex-start; gap:8px }
 
       .chk-toggle {
         display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--tx); font-size:13px; font-weight:600; cursor:pointer; user-select:none; transition:.15s
@@ -566,8 +566,8 @@
       .chk-toggle input { width:16px; height:16px; accent-color:var(--pri); cursor:pointer; margin:0 }
       .chk-item.done .chk-toggle { background:#dcfce7; border-color:rgba(22,163,74,.45); color:#15803d }
 
-      .chk-tools { display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto }
-      .chk-media { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px }
+      .chk-tools { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-left:0 }
+      .chk-media { display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:6px }
 
       .chk-icon-btn {
         position:relative; display:inline-flex; align-items:center; justify-content:center; gap:1px;
