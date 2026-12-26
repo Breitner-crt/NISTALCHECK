@@ -143,9 +143,12 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
   Cada ítem muestra una tarjeta ordenada con:
   - Marcar **"Fotografía tomada"**.
   - Iconos de acción: **📷 1/2/3**, que sirven tanto para **tomar una foto**
-    como para **elegir un archivo del dispositivo** (foto, video o PDF), y por
-    cada foto o archivo ya cargado, **👁 Ver** y **⬇️ Descargar**. No hay un
-    icono aparte de subir archivo.
+    como para **elegir un archivo del dispositivo** (foto, video o PDF). Cuando
+    la foto del slot ya existe, **👁 Ver** y **⬇️ Descargar** aparecen pegados a
+    la par del icono **📷** en la misma fila. No hay un icono aparte de subir
+    archivo.
+  - Los **archivos adjuntos** (video, PDF o JPG elegido como archivo) aparecen en
+    la misma fila de iconos, cada uno con **👁 Ver**, **⬇️ Descargar** y **✕**.
   - Si eliges una **imagen** (cámara o galería), se comprime, se le pone la
     marca de agua y se sube como fotografía del slot correspondiente. Si eliges
     un **video o PDF**, se adjunta tal cual al ítem (máx. 3 archivos, 25 MB cada

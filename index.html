@@ -580,9 +580,15 @@
       .chk-photo-btn:hover { color:var(--tx) }
       .chk-photo-btn.has-file { border-style:solid; border-color:var(--pri); color:var(--tx); background:var(--pri-soft) }
       .chk-slot-num { font-size:10px; font-weight:700; line-height:1 }
+      /* Grupo de foto: icono de camara y, si la foto existe, Ver y Descargar a la par */
+      .chk-slot-group { display:inline-flex; align-items:center; gap:2px }
+      .chk-slot-actions { display:inline-flex; align-items:center; gap:0 }
+      .chk-slot-actions:empty { display:none }
+      .chk-slot-actions .chk-mini-btn { width:28px; height:36px }
 
       /* Fotos y archivos adjuntos del ítem en una sola lista ordenada */
-      .chk-media { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:18px }
+      .chk-media { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
+      .chk-media:empty { display:none }
       .chk-media-empty { color:var(--mut); font-size:11px }
       .chk-media-item {
         display:inline-flex; align-items:center; gap:3px; max-width:100%;
@@ -1405,16 +1411,31 @@
       return out;
     }
 
-    function chkPhotoChipHtml(url, idx, secId, key) {
-      return '<span class="chk-media-item chk-photo-item">' +
-        '<img class="chk-media-thumb" src="' + esc(driveThumbUrl(url, 160)) + '" alt="Foto ' + idx + '" onerror="this.style.visibility=\'hidden\'">' +
-        '<span class="chk-media-name">Foto ' + idx + '</span>' +
-        '<button class="chk-mini-btn chk-view-btn" type="button"' +
+    // Iconos Ver/Descargar que van a la par del icono de cámara cuando la foto existe.
+    function chkPhotoActionsHtml(url, idx, secId, key) {
+      return '<button class="chk-mini-btn chk-view-btn" type="button"' +
           ' data-view-url="' + esc(url) + '" data-view-name="Foto ' + idx + '" data-view-type="image/jpeg"' +
           ' title="Ver" aria-label="Ver Foto ' + idx + '">👁</button>' +
         '<button class="chk-mini-btn chk-save-btn" type="button"' +
           ' data-save-sec="' + esc(secId) + '" data-save-key="' + esc(key) + '" data-save-idx="' + idx + '" data-save-url="' + esc(url) + '"' +
-          ' title="Descargar" aria-label="Descargar Foto ' + idx + '">⬇️</button>' +
+          ' title="Descargar" aria-label="Descargar Foto ' + idx + '">⬇️</button>';
+    }
+
+    // Grupo de una foto: icono de cámara + (si existe) Ver y Descargar a la par.
+    function chkPhotoSlotGroupHtml(secId, key, idx, photoUrl) {
+      const has = !!photoUrl;
+      return '<span class="chk-slot-group" data-slot-idx="' + idx + '">' +
+        '<label class="chk-icon-btn chk-photo-btn ' + (has ? 'has-file' : '') + '"' +
+          ' title="' + (has ? 'Cambiar foto o archivo ' : 'Tomar foto o subir archivo ') + idx + '"' +
+          ' aria-label="' + (has ? 'Cambiar foto o archivo ' : 'Tomar foto o subir archivo ') + idx + '">' +
+          '<span class="chk-photo-ico">📷</span><span class="chk-slot-num">' + idx + '</span>' +
+          '<input type="file" accept="' + PHOTO_FILE_ACCEPT + '"' +
+            ' data-photo-sec="' + esc(secId) + '"' +
+            ' data-photo-key="' + esc(key) + '"' +
+            ' data-photo-idx="' + idx + '"' +
+            ' hidden>' +
+        '</label>' +
+        '<span class="chk-slot-actions">' + (has ? chkPhotoActionsHtml(photoUrl, idx, secId, key) : '') + '</span>' +
       '</span>';
     }
 
@@ -1439,17 +1460,10 @@
       return files.map((f, i) => attachmentItemHtml(f, secId, key, i)).join("");
     }
 
-    // Lista unificada: fotos del ítem + archivos adjuntos, cada uno con sus
-    // iconos de Ver, Descargar (y Quitar en el caso de los adjuntos).
+    // Archivos adjuntos del ítem (video o PDF) con sus iconos Ver, Descargar y Quitar.
     function chkMediaListHtml(secId, key, data) {
-      const photosHtml = getItemPhotoSlots(data, secId, key)
-        .map(p => chkPhotoChipHtml(p.url, p.idx, secId, key)).join("");
       const files = getItemFiles(data, secId, key);
-      const filesHtml = files.length
-        ? files.map((f, i) => attachmentItemHtml(f, secId, key, i)).join("")
-        : "";
-      if (!photosHtml && !filesHtml) return '<span class="chk-media-empty">Sin fotos ni archivos</span>';
-      return photosHtml + filesHtml;
+      return files.map((f, i) => attachmentItemHtml(f, secId, key, i)).join("");
     }
 
     // Lee cualquier archivo (video, PDF o JPG) como base64 para enviarlo a Drive.
@@ -2085,34 +2099,24 @@
     function renderChecklistItem(secId, key, label, data) {
       const isChecked = data && (data[key] === true || (data[secId] && data[secId][key] === true));
       const obsVal = (data && data[secId] && data[secId][key + "_obs"]) ? data[secId][key + "_obs"] : ((data && data[key + "_obs"]) || "");
-      const photoSlots = getItemPhotoSlots(data, secId, key);
-      const hasPhoto = i => photoSlots.some(p => p.idx === i);
 
-      // Iconos de cámara: el mismo icono permite tomar una fotografía o elegir
-      // un archivo (foto, video, PDF o JPG) para subirlo al ítem.
-      let photoInputsHtml = "";
+      // Grupos [📷] [👁] [⬇️]: el mismo icono de cámara toma fotos o elige
+      // archivos; si la foto del slot ya existe, Ver y Descargar van a la par.
+      let photoGroupsHtml = "";
       for (let i = 1; i <= 3; i++) {
-        const has = hasPhoto(i);
-        photoInputsHtml +=
-          '<label class="chk-icon-btn chk-photo-btn ' + (has ? 'has-file' : '') + '"' +
-            ' title="' + (has ? 'Cambiar foto o archivo ' : 'Tomar foto o subir archivo ') + i + '"' +
-            ' aria-label="' + (has ? 'Cambiar foto o archivo ' : 'Tomar foto o subir archivo ') + i + '">' +
-            '<span class="chk-photo-ico">📷</span><span class="chk-slot-num">' + i + '</span>' +
-            '<input type="file" accept="' + PHOTO_FILE_ACCEPT + '"' +
-              ' data-photo-sec="' + esc(secId) + '"' +
-              ' data-photo-key="' + esc(key) + '"' +
-              ' data-photo-idx="' + i + '"' +
-              ' hidden>' +
-          '</label>';
+        const rawUrl = getItemPhotoUrl(data, secId, key, i);
+        const photoUrl = isValidPhotoUrl(rawUrl) ? String(rawUrl).trim() : "";
+        photoGroupsHtml += chkPhotoSlotGroupHtml(secId, key, i, photoUrl);
       }
 
       return '<div class="chk-item ' + (isChecked ? 'done' : '') + '" data-item-sec="' + esc(secId) + '" data-item-key="' + esc(key) + '">' +
         '<div class="chk-item-title">' + esc(label) + '</div>' +
         '<div class="chk-actions">' +
           '<label class="chk-toggle"><input type="checkbox" data-sec="' + esc(secId) + '" data-key="' + esc(key) + '" ' + (isChecked ? "checked" : "") + '> <span>Fotografía tomada</span></label>' +
-          '<div class="chk-tools">' + photoInputsHtml + '</div>' +
+          '<div class="chk-tools">' + photoGroupsHtml +
+            '<span class="chk-media" data-media-sec="' + esc(secId) + '" data-media-key="' + esc(key) + '">' + chkMediaListHtml(secId, key, data) + '</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="chk-media" data-media-sec="' + esc(secId) + '" data-media-key="' + esc(key) + '">' + chkMediaListHtml(secId, key, data) + '</div>' +
         '<div><input type="text" class="in" data-obs-sec="' + esc(secId) + '" data-obs-key="' + esc(key) + '" value="' + esc(obsVal) + '" placeholder="Observación (opcional)..." style="font-size:13px"></div>' +
         '</div>';
     }
@@ -2321,19 +2325,24 @@
           if (!item) return;
           const mediaEl = item.querySelector(".chk-media");
           if (mediaEl) mediaEl.innerHTML = chkMediaListHtml(sec, key, data);
+          for (let i = 1; i <= 3; i++) {
+            const input = item.querySelector('input[data-photo-sec][data-photo-idx="' + i + '"]');
+            const label = input ? input.closest(".chk-photo-btn") : null;
+            if (!label) continue;
+            const rawUrl = getItemPhotoUrl(data, sec, key, i);
+            const has = isValidPhotoUrl(rawUrl);
+            const photoUrl = has ? String(rawUrl).trim() : "";
+            label.classList.toggle("has-file", has);
+            label.title = (has ? "Cambiar foto o archivo " : "Tomar foto o subir archivo ") + i;
+            label.setAttribute("aria-label", label.title);
+            const group = label.closest(".chk-slot-group");
+            const actions = group ? group.querySelector(".chk-slot-actions") : null;
+            if (actions) actions.innerHTML = has ? chkPhotoActionsHtml(photoUrl, i, sec, key) : "";
+          }
           bindSaveButtons(item);
           bindViewButtons(item);
           bindDownloadButtons(item);
           bindFileDeleteButtons(item);
-          for (let i = 1; i <= 3; i++) {
-            const input = item.querySelector('input[data-photo-sec][data-photo-idx="' + i + '"]');
-            const label = input ? input.closest(".chk-photo-btn") : null;
-            if (label) {
-              const has = !!getItemPhotoUrl(data, sec, key, i);
-              label.classList.toggle("has-file", has);
-              label.title = (has ? "Cambiar fotografía " : "Tomar fotografía ") + i;
-            }
-          }
         }
 
         // Icono "Descargar" de las fotos: descarga directa del JPG con marca de agua.
