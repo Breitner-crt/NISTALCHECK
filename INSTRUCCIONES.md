@@ -142,11 +142,11 @@ Los parámetros `url`, `sheet` y `folder` se guardan en el dispositivo al abrir 
 
   Cada ítem muestra una tarjeta ordenada con:
   - Marcar **"Fotografía tomada"**.
-  - Iconos de acción: **📷 1/2/3**, que sirven tanto para **tomar una foto**
-    como para **elegir un archivo del dispositivo** (foto, video o PDF). Cuando
-    la foto del slot ya existe, **👁 Ver** y **⬇️ Descargar** aparecen pegados a
-    la par del icono **📷** en la misma fila. No hay un icono aparte de subir
-    archivo.
+  - Iconos de acción en **filas de cuadros**: **📷 1/2/3**, que sirven tanto
+    para **tomar una foto** como para **elegir un archivo del dispositivo**
+    (foto, video o PDF). Cada fila muestra siempre **📷**, **👁 Ver** y
+    **⬇️ Descargar**; cuando el slot aún no tiene foto, Ver y Descargar aparecen
+    deshabilitados en su cuadro. No hay un icono aparte de subir archivo.
   - Los **archivos adjuntos** (video, PDF o JPG elegido como archivo) aparecen en
     la misma fila de iconos, cada uno con **👁 Ver**, **⬇️ Descargar** y **✕**.
   - Si eliges una **imagen** (cámara o galería), se comprime, se le pone la
